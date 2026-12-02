@@ -5,7 +5,7 @@ import { presentInterstitial } from "./ads"
 import { AdGate } from "./components/AdGate"
 import { BrandMark } from "./components/BrandMark"
 import { TimetableSheet } from "./components/TimetableSheet"
-import { kakaoKey, sendTimetableFeed, shareErrorMessage, uploadTimetableImage } from "./kakaoShare"
+import { fallbackShare, kakaoKey, sendTimetableFeed, shareErrorMessage, uploadTimetableImage } from "./kakaoShare"
 import { toSheetModel } from "./plan"
 import { loadPlan } from "./planStorage"
 
@@ -62,6 +62,7 @@ export default function Preview() {
   const [saving, setSaving] = useState(false)
   const [sharing, setSharing] = useState(false)
   const [exportError, setExportError] = useState<string | null>(null)
+  const [shareToast, setShareToast] = useState<string | null>(null)
   const sheetRef = useRef<HTMLDivElement>(null)
   const imageUrlRef = useRef<string | null>(null)
   const exportLock = useRef(false)
@@ -71,6 +72,12 @@ export default function Preview() {
     const id = window.setTimeout(() => setSecondsLeft((current) => current - 1), 1000)
     return () => window.clearTimeout(id)
   }, [exporting, secondsLeft])
+
+  useEffect(() => {
+    if (!shareToast) return
+    const id = window.setTimeout(() => setShareToast(null), 3500)
+    return () => window.clearTimeout(id)
+  }, [shareToast])
 
   useEffect(() => {
     if (!exporting || secondsLeft > 0) return
@@ -140,8 +147,40 @@ export default function Preview() {
   function shareKakao() {
     if (exporting || saving || sharing || exportLock.current) return
     setExportError(null)
-    const ready = imageUrlRef.current
+    setShareToast(null)
     const pageUrl = sharePageUrl()
+
+    if (!kakaoKey()) {
+      const node = sheetRef.current
+      setSharing(true)
+      const finish = (image?: Blob) =>
+        fallbackShare(pageUrl, image)
+          .then((result) => {
+            if (result === "copied") {
+              setShareToast("링크를 복사했어요. 원하는 곳에 붙여 넣어 공유해 주세요.")
+            }
+          })
+          .catch((error: unknown) => {
+            if (error instanceof Error && error.name === "AbortError") return
+            setExportError(shareErrorMessage(error))
+          })
+          .finally(() => {
+            node?.classList.remove("is-capturing")
+            setSharing(false)
+          })
+
+      if (!node) {
+        void finish()
+        return
+      }
+      node.classList.add("is-capturing")
+      void toBlob(node, captureOptions)
+        .then((blob) => finish(blob ?? undefined))
+        .catch(() => finish())
+      return
+    }
+
+    const ready = imageUrlRef.current
     if (ready && window.Kakao?.isInitialized()) {
       try {
         sendTimetableFeed(ready, pageUrl)
@@ -239,6 +278,11 @@ export default function Preview() {
       </div>
 
       <AdGate open={exporting} secondsLeft={secondsLeft} busy={saving} onCancel={cancelExport} />
+      {shareToast ? (
+        <p className="share-toast" role="status">
+          {shareToast}
+        </p>
+      ) : null}
     </div>
   )
 }

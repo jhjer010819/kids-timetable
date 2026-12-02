@@ -11,12 +11,8 @@ export function AdGate({ open, secondsLeft, busy, onCancel }: AdGateProps) {
   return (
     <div className="ad-backdrop">
       <div className="ad-card" role="dialog" aria-modal="true" aria-labelledby="ad-title" data-ad-slot="save-image">
-        <p className="ad-kicker">AD</p>
-        <h2 id="ad-title">이미지를 저장하는 중</h2>
-        <p className="ad-copy">저장 전에 전면 광고가 한 번 표시됩니다.</p>
-        <div className="ad-unit" aria-hidden="true">
-          <span>AdMob / AdSense</span>
-        </div>
+        <h2 id="ad-title">이미지를 저장하고 있어요...</h2>
+        <p className="ad-copy">시간표 이미지를 준비하고 있습니다.</p>
         <div className="ad-progress" aria-hidden="true">
           <span style={{ width: `${((3 - secondsLeft) / 3) * 100}%` }} />
         </div>
