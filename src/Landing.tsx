@@ -1,5 +1,6 @@
 import type { ReactNode, SVGProps } from "react"
 import { Link } from "react-router-dom"
+import { RelatedFooter } from "./components/RelatedFooter"
 
 const BENEFITS = [
   { icon: "zap", label: "3초 만에 생성", tone: "amber" },
@@ -173,6 +174,8 @@ export default function Landing() {
           </div>
         </div>
       </section>
+
+      <RelatedFooter inset />
 
       <footer className="land-foot">© 2026 초등시간표. All rights reserved.</footer>
     </div>

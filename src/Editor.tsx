@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
+import { RelatedFooter } from "./components/RelatedFooter"
 import { AfterEditor } from "./components/AfterEditor"
 import { SchoolEditor } from "./components/SchoolEditor"
 import { defaultPlan, type AfterPlan, type SchoolPlan } from "./plan"
@@ -105,6 +106,8 @@ export default function Editor() {
         </div>
           </div>
         </section>
+
+        <RelatedFooter />
       </div>
 
       <div className="editor-preview-dock">
