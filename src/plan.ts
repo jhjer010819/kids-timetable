@@ -171,9 +171,9 @@ export function defaultPlan(): EditorPlan {
         slot("slot-1", "period", "1교시", "08:50", "09:30"),
         slot("slot-2", "period", "2교시", "09:40", "10:20"),
         slot("slot-3", "break", "쉬는 시간", "10:20", "10:30"),
-        slot("slot-4", "period", "3교시", "10:40", "11:10"),
+        slot("slot-4", "period", "3교시", "10:40", "11:20"),
         slot("slot-5", "lunch", "점심시간", "11:20", "12:10"),
-        slot("slot-6", "period", "4교시", "12:10", "12:40"),
+        slot("slot-6", "period", "4교시", "12:10", "12:50"),
       ],
     },
     after: {

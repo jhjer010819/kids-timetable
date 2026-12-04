@@ -79,7 +79,7 @@ function fileList(image: Blob): FileList {
 export async function uploadTimetableImage(image: Blob): Promise<string> {
   const key = kakaoKey()
   if (!key) {
-    throw new Error("카카오 JavaScript 키가 없습니다. VITE_KAKAO_JS_KEY를 설정한 뒤 다시 시도해 주세요.")
+    throw new Error("KAKAO_KEY_MISSING")
   }
   await loadSdk(key)
   const uploaded = await window.Kakao!.Share.uploadImage({ file: fileList(image) })
@@ -103,11 +103,49 @@ export function sendTimetableFeed(imageUrl: string, pageUrl: string): void {
 }
 
 export function shareErrorMessage(error: unknown): string {
+  if (error instanceof Error && error.message === "KAKAO_KEY_MISSING") {
+    return "지금은 카카오톡으로 바로 보내기 어려워요. 링크를 복사해 공유해 주세요."
+  }
   if (error instanceof Error && error.message) return error.message
   if (typeof error === "string" && error) return error
   if (error && typeof error === "object" && "msg" in error) {
     const msg = (error as { msg?: unknown }).msg
     if (typeof msg === "string" && msg) return msg
   }
-  return "카카오톡 공유를 열지 못했습니다. JavaScript 키와 사이트 도메인 등록을 확인해 주세요."
+  return "카카오톡 공유를 열지 못했습니다. 잠시 후 다시 시도해 주세요."
 }
+
+const SHARE_TITLE = "이번 주 시간표"
+const SHARE_TEXT = "초등 시간표로 만든 학교·방과후 일정"
+
+function isAbort(error: unknown): boolean {
+  return error instanceof Error && error.name === "AbortError"
+}
+
+/** When the Kakao JavaScript key is not built in, use the system share sheet or copy the link. */
+export async function fallbackShare(pageUrl: string, image?: Blob): Promise<"shared" | "copied"> {
+  if (typeof navigator.share === "function") {
+    try {
+      const file = image ? new File([image], "timetable.png", { type: "image/png" }) : null
+      const withFile = file ? { title: SHARE_TITLE, text: SHARE_TEXT, url: pageUrl, files: [file] } : null
+      if (withFile && typeof navigator.canShare === "function" && navigator.canShare(withFile)) {
+        await navigator.share(withFile)
+        return "shared"
+      }
+      const data = { title: SHARE_TITLE, text: SHARE_TEXT, url: pageUrl }
+      if (typeof navigator.canShare !== "function" || navigator.canShare(data)) {
+        await navigator.share(data)
+        return "shared"
+      }
+    } catch (error) {
+      if (isAbort(error)) throw error
+    }
+  }
+
+  if (!navigator.clipboard?.writeText) {
+    throw new Error("링크를 복사하지 못했어요. 주소창의 링크를 복사해 공유해 주세요.")
+  }
+  await navigator.clipboard.writeText(pageUrl)
+  return "copied"
+}
+
