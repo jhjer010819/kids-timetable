@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { QUIZ_SECTION_LABEL, QUIZ_SECTION_URL, withQuizSection } from "../quizLink"
 import { RELATED_FALLBACK } from "../relatedFallback"
 
 export type RelatedItem = { title: string; url: string; thumb: string | null; desc: string; meta?: string }
@@ -6,6 +7,13 @@ export type RelatedEntry = { relatedTools: RelatedItem[]; relatedPosts: RelatedI
 
 const TOOL_ID = "timetable"
 const RELATED_URL = "https://mymallow.cloud/tools/related.json"
+
+const QUIZ_LINK: RelatedItem = {
+  title: QUIZ_SECTION_LABEL,
+  url: QUIZ_SECTION_URL,
+  thumb: "https://mymallow.cloud/logo.png",
+  desc: "초등학생이 가볍게 풀어 보는 퀴즈 모음입니다.",
+}
 
 function safeHttps(value: unknown): value is string {
   return typeof value === "string" && value.startsWith("https://")
@@ -80,7 +88,8 @@ export function RelatedFooter({ inset = false }: { inset?: boolean }) {
     }
   }, [])
 
-  if (entry.relatedTools.length === 0 && entry.relatedPosts.length === 0) return null
+  const relatedTools = withQuizSection(entry.relatedTools, QUIZ_LINK, entry.relatedPosts)
+  if (relatedTools.length === 0 && entry.relatedPosts.length === 0) return null
 
   return (
     <section className={inset ? "rf rf-inset" : "rf"} aria-labelledby="rf-heading" data-related-footer>
@@ -88,7 +97,7 @@ export function RelatedFooter({ inset = false }: { inset?: boolean }) {
         같이 보면 좋은
       </h2>
       <div className="rf-list">
-        {entry.relatedTools.map((item) => (
+        {relatedTools.map((item) => (
           <Row key={item.url} item={item} kind="tool" />
         ))}
         {entry.relatedPosts.map((item) => (
