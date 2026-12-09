@@ -3,6 +3,8 @@ import type { PointEvent, RangeEvent, TimetableEvent } from "./types"
 export const PX_PER_MINUTE = 2
 const NEAR_MINUTES = 20
 const BADGE_BLOCK = 52
+/** Minutes of board a point badge takes up, so the board range can leave room for it. */
+export const BADGE_MINUTES = Math.ceil(BADGE_BLOCK / PX_PER_MINUTE)
 
 export function toMinutes(value: string): number {
   const [hour, minute] = value.split(":").map(Number)

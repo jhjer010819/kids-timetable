@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom"
 import { presentInterstitial } from "./ads"
 import { AdGate } from "./components/AdGate"
 import { BrandMark } from "./components/BrandMark"
+import { PolicyLinks } from "./components/PolicyLinks"
 import { TimetableSheet } from "./components/TimetableSheet"
 import { fallbackShare, kakaoKey, sendTimetableFeed, shareErrorMessage, uploadTimetableImage } from "./kakaoShare"
 import { toSheetModel } from "./plan"
@@ -260,6 +261,7 @@ export default function Preview() {
             />
           </div>
         </div>
+        <PolicyLinks />
       </div>
 
       <div className="preview-dock">

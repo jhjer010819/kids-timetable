@@ -1,4 +1,4 @@
-import { addMinutes, toMinutes } from "./time"
+import { addMinutes, BADGE_MINUTES, toMinutes } from "./time"
 import { DAYS, WEEKDAYS, orderedDays, type DayId, type TimetableEvent } from "./types"
 
 export type SlotKind = "period" | "break" | "lunch"
@@ -352,9 +352,12 @@ export function toSheetModel(plan: EditorPlan): SheetModel {
     max = 0
     for (const event of events) {
       if (event.type === "point") {
+        // The badge sits on top of its line (or under it near the end of a block), so the
+        // board needs a badge's height of room around the time. Without it, a 14:00 shuttle
+        // makes the board start at 14:00 and the badge gets pushed down off its line.
         const time = toMinutes(event.time)
-        min = Math.min(min, time)
-        max = Math.max(max, time)
+        min = Math.min(min, time - BADGE_MINUTES)
+        max = Math.max(max, time + BADGE_MINUTES)
       } else {
         min = Math.min(min, toMinutes(event.startTime))
         max = Math.max(max, toMinutes(event.endTime))

@@ -2631,3 +2631,36 @@ a.btn-ghost {
   .rf-thumb-post { width: 72px; }
   .rf-desc { font-size: 13px; line-height: 20px; }
 }
+
+.policy-links {
+  width: min(56rem, 100%);
+  margin: 0 auto;
+  padding: 20px 24px 8px;
+  color: #94a3b8;
+  font-size: 13px;
+  text-align: center;
+}
+
+.policy-links a {
+  color: #64748b;
+  text-decoration: none;
+}
+
+.policy-links a:hover {
+  color: #1e293b;
+  text-decoration: underline;
+}
+
+.policy-links__by {
+  margin: 0 0 6px;
+}
+
+.policy-links ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
