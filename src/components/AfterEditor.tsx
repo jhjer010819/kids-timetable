@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
 import { DayToggles } from "./DayToggles"
-import { DurationChips, TimePicker } from "./TimePicker"
+import { DurationChips, TimeInput } from "./TimeInput"
 import { addMinutes, toMinutes } from "../time"
 import { DAY_LABEL, WEEKDAYS, orderedDays, type DayId } from "../types"
 import {
@@ -241,7 +241,7 @@ export function AfterEditor({ after, onChange, focusId = null }: AfterEditorProp
                             🕐
                           </span>
                           <span className="time-box">
-                            <TimePicker
+                            <TimeInput
                               label={pickup ? "시간" : "시작"}
                               value={item.startTime}
                               onChange={(startTime) => {
@@ -259,7 +259,7 @@ export function AfterEditor({ after, onChange, focusId = null }: AfterEditorProp
                                 <span className="time-dash" aria-hidden="true">
                                   –
                                 </span>
-                                <TimePicker
+                                <TimeInput
                                   label="종료"
                                   value={item.endTime}
                                   onChange={(endTime) => patch(item.id, { endTime })}

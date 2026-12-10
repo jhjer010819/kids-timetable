@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
 import { DayToggles } from "./DayToggles"
 import { SubjectBoard } from "./SubjectBoard"
-import { DurationChips, TimePicker } from "./TimePicker"
+import { DurationChips, TimeInput } from "./TimeInput"
 import { addMinutes, toMinutes } from "../time"
 import {
   activeDays,
@@ -138,7 +138,7 @@ export function SchoolEditor({ school, onChange, focusId = null }: SchoolEditorP
       <div className="arrival-card">
         <label className="arrival-field">
           <span>등교</span>
-          <TimePicker
+          <TimeInput
             label="등교 시각"
             value={school.arrivalTime}
             onChange={(arrivalTime) => onChange({ ...school, arrivalTime })}
@@ -228,7 +228,7 @@ export function SchoolEditor({ school, onChange, focusId = null }: SchoolEditorP
                             🕐
                           </span>
                           <span className="time-box">
-                            <TimePicker
+                            <TimeInput
                               label="시작"
                               value={slot.startTime}
                               onChange={(startTime) => {
@@ -240,7 +240,7 @@ export function SchoolEditor({ school, onChange, focusId = null }: SchoolEditorP
                             <span className="time-dash" aria-hidden="true">
                               –
                             </span>
-                            <TimePicker
+                            <TimeInput
                               label="종료"
                               value={slot.endTime}
                               onChange={(endTime) => patchSlot(slot.id, { endTime })}
