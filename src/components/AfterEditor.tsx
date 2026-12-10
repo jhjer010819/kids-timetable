@@ -10,6 +10,7 @@ type AfterEditorProps = {
 }
 
 export function AfterEditor({ after, onChange, focusId = null }: AfterEditorProps) {
+  const [copiedId, setCopiedId] = useState<string | null>(null)
   const [openId, setOpenId] = useState<string | null>(focusId)
   useEffect(() => {
     if (!focusId) return
@@ -90,9 +91,14 @@ export function AfterEditor({ after, onChange, focusId = null }: AfterEditorProp
 
       {openItem && !after.skipped ? (
         <AfterSheet
+          key={openItem.id}
+          copied={copiedId === openItem.id}
           item={openItem}
           onChange={(partial) => patch(openItem.id, partial)}
-          onClose={() => setOpenId(null)}
+          onClose={() => {
+            setOpenId(null)
+            setCopiedId(null)
+          }}
           onDelete={() => {
             setItems(after.items.filter((item) => item.id !== openItem.id))
             setOpenId(null)
@@ -100,6 +106,7 @@ export function AfterEditor({ after, onChange, focusId = null }: AfterEditorProp
           onDuplicate={() => {
             const copy = { ...openItem, id: crypto.randomUUID() }
             setItems([...after.items, copy])
+            setCopiedId(copy.id)
             setOpenId(copy.id)
           }}
         />

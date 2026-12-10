@@ -27,9 +27,20 @@ function shiftedEnd(oldStart: string, oldEnd: string, newStart: string, fallback
 }
 
 type SheetActions = {
+  /** Set right after 복사해서 하나 더, so the person can see they are on the copy. */
+  copied?: boolean
   onDelete: () => void
   onDuplicate: () => void
   onClose: () => void
+}
+
+function CopiedNote({ copied }: { copied?: boolean }) {
+  if (!copied) return null
+  return (
+    <p className="sheet-copied" role="status">
+      ✓ 복사했어요. 지금 보는 건 <strong>새 일정</strong>이에요. 요일이나 시간을 바꿔 주세요.
+    </p>
+  )
 }
 
 function SheetFooter({ onDelete, onDuplicate, onClose }: SheetActions) {
@@ -92,6 +103,7 @@ export function AfterSheet({ item, onChange, ...actions }: AfterSheetProps) {
           ))}
         </select>
       </div>
+      <CopiedNote copied={actions.copied} />
 
       <SheetRow icon="🕐" label="시간">
         <span className="time-box">
@@ -153,6 +165,7 @@ export function SlotSheet({ slot, onChange, ...actions }: SlotSheetProps) {
         />
         <span className="sheet-kind-tag">{KIND_LABEL[slot.kind]}</span>
       </div>
+      <CopiedNote copied={actions.copied} />
 
       <SheetRow icon="🕐" label="시간">
         <span className="time-box">

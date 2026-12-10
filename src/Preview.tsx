@@ -60,6 +60,7 @@ export default function Preview() {
   const tab = params.get("tab") === "after" ? "after" : "school"
   const [plan, setPlanState] = useState(loadPlan)
   const [editing, setEditing] = useState<EventSource | null>(null)
+  const [copiedId, setCopiedId] = useState<string | null>(null)
   const sheet = toSheetModel(plan)
 
   function setPlan(next: typeof plan) {
@@ -147,7 +148,10 @@ export default function Preview() {
   }, [plan, editing])
 
   function renderSheet(source: EventSource) {
-    const close = () => setEditing(null)
+    const close = () => {
+      setEditing(null)
+      setCopiedId(null)
+    }
     if (source.tab === "school" && source.id === "arrival") {
       return (
         <ArrivalSheet
@@ -163,6 +167,8 @@ export default function Preview() {
       if (!slot) return null
       return (
         <SlotSheet
+          key={slot.id}
+          copied={copiedId === slot.id}
           slot={slot}
           onChange={(partial) => setSlots(slots.map((item) => (item.id === slot.id ? { ...item, ...partial } : item)))}
           onClose={close}
@@ -173,6 +179,7 @@ export default function Preview() {
           onDuplicate={() => {
             const copy = duplicateSlot(slot, slots)
             setSlots([...slots, copy])
+            setCopiedId(copy.id)
             setEditing({ tab: "school", id: copy.id })
           }}
         />
@@ -183,6 +190,8 @@ export default function Preview() {
     if (!item) return null
     return (
       <AfterSheet
+        key={item.id}
+        copied={copiedId === item.id}
         item={item}
         onChange={(partial) => setItems(items.map((row) => (row.id === item.id ? { ...row, ...partial } : row)))}
         onClose={close}
@@ -193,6 +202,7 @@ export default function Preview() {
         onDuplicate={() => {
           const copy = { ...item, id: crypto.randomUUID() }
           setItems([...items, copy])
+          setCopiedId(copy.id)
           setEditing({ tab: "after", id: copy.id })
         }}
       />

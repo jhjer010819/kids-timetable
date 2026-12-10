@@ -3074,3 +3074,27 @@ a.btn-ghost {
     opacity: 0;
   }
 }
+.sheet-copied {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  font-size: 14px;
+  line-height: 1.45;
+  animation: copied-pop 0.35s ease-out;
+}
+@keyframes copied-pop {
+  from {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .item-sheet,
+  .item-sheet-backdrop,
+  .sheet-copied {
+    animation: none;
+  }
+}

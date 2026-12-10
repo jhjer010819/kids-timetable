@@ -30,6 +30,7 @@ type SchoolEditorProps = {
 }
 
 export function SchoolEditor({ school, onChange, focusId = null }: SchoolEditorProps) {
+  const [copiedId, setCopiedId] = useState<string | null>(null)
   const [openId, setOpenId] = useState<string | null>(focusId === "arrival" ? null : focusId)
   useEffect(() => {
     if (!focusId) return
@@ -153,9 +154,14 @@ export function SchoolEditor({ school, onChange, focusId = null }: SchoolEditorP
       )}
       {openSlot && !school.skipped ? (
         <SlotSheet
+          key={openSlot.id}
+          copied={copiedId === openSlot.id}
           slot={openSlot}
           onChange={(partial) => patchSlot(openSlot.id, partial)}
-          onClose={() => setOpenId(null)}
+          onClose={() => {
+            setOpenId(null)
+            setCopiedId(null)
+          }}
           onDelete={() => {
             setSlots(school.slots.filter((slot) => slot.id !== openSlot.id))
             setOpenId(null)
@@ -163,6 +169,7 @@ export function SchoolEditor({ school, onChange, focusId = null }: SchoolEditorP
           onDuplicate={() => {
             const copy = duplicateSlot(openSlot, slots)
             setSlots([...school.slots, copy])
+            setCopiedId(copy.id)
             setOpenId(copy.id)
           }}
         />
