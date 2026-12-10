@@ -392,3 +392,22 @@ export function isSlotKind(value: unknown): value is SlotKind {
 export function isDayId(value: unknown): value is DayId {
   return typeof value === "string" && (DAYS as readonly string[]).includes(value)
 }
+
+/** Lists stay in time order, so nobody has to drag rows around. */
+export function byStart<T extends { startTime: string }>(items: readonly T[]): T[] {
+  return [...items].sort((a, b) => toMinutes(a.startTime) - toMinutes(b.startTime))
+}
+
+/** A copy that starts where the original ends, with the same length and days. */
+export function duplicateSlot(slot: SchoolSlot, slots: SchoolSlot[]): SchoolSlot {
+  const length = Math.max(toMinutes(slot.endTime) - toMinutes(slot.startTime), 10)
+  return {
+    ...slot,
+    id: crypto.randomUUID(),
+    label: slot.kind === "period" ? createSlot("period", slots).label : slot.label,
+    subjects: {},
+    subject: "",
+    startTime: slot.endTime,
+    endTime: addMinutes(slot.endTime, length),
+  }
+}

@@ -1,14 +1,16 @@
 import { toBlob, toPng } from "html-to-image"
 import { useEffect, useRef, useState } from "react"
-import { Link, useNavigate, useSearchParams } from "react-router-dom"
+import { Link, useSearchParams } from "react-router-dom"
 import { presentInterstitial } from "./ads"
 import { AdGate } from "./components/AdGate"
 import { BrandMark } from "./components/BrandMark"
 import { PolicyLinks } from "./components/PolicyLinks"
 import { TimetableSheet } from "./components/TimetableSheet"
 import { fallbackShare, kakaoKey, sendTimetableFeed, shareErrorMessage, uploadTimetableImage } from "./kakaoShare"
-import { toSheetModel } from "./plan"
-import { loadPlan } from "./planStorage"
+import { AfterSheet, ArrivalSheet, SlotSheet } from "./components/ItemSheets"
+import { byStart, duplicateSlot, toSheetModel, type AfterItem, type SchoolSlot } from "./plan"
+import { loadPlan, savePlan } from "./planStorage"
+import type { EventSource } from "./types"
 
 const captureOptions = {
   pixelRatio: 3,
@@ -55,10 +57,21 @@ function TalkIcon() {
 
 export default function Preview() {
   const [params] = useSearchParams()
-  const navigate = useNavigate()
   const tab = params.get("tab") === "after" ? "after" : "school"
-  const plan = loadPlan()
+  const [plan, setPlanState] = useState(loadPlan)
+  const [editing, setEditing] = useState<EventSource | null>(null)
   const sheet = toSheetModel(plan)
+
+  function setPlan(next: typeof plan) {
+    setPlanState(next)
+    savePlan(next)
+  }
+  function setSlots(slots: SchoolSlot[]) {
+    setPlan({ ...plan, school: { ...plan.school, slots: byStart(slots) } })
+  }
+  function setItems(items: AfterItem[]) {
+    setPlan({ ...plan, after: { ...plan.after, items: byStart(items) } })
+  }
   const [exporting, setExporting] = useState(false)
   const [secondsLeft, setSecondsLeft] = useState(3)
   const [saving, setSaving] = useState(false)
@@ -110,7 +123,8 @@ export default function Preview() {
   }, [exporting, secondsLeft, sheet.title])
 
   useEffect(() => {
-    if (!kakaoKey()) return
+    imageUrlRef.current = null
+    if (!kakaoKey() || editing) return
     const node = sheetRef.current
     if (!node) return
     let cancelled = false
@@ -130,7 +144,60 @@ export default function Preview() {
       cancelled = true
       window.clearTimeout(id)
     }
-  }, [])
+  }, [plan, editing])
+
+  function renderSheet(source: EventSource) {
+    const close = () => setEditing(null)
+    if (source.tab === "school" && source.id === "arrival") {
+      return (
+        <ArrivalSheet
+          arrivalTime={plan.school.arrivalTime}
+          onChange={(arrivalTime) => setPlan({ ...plan, school: { ...plan.school, arrivalTime } })}
+          onClose={close}
+        />
+      )
+    }
+    if (source.tab === "school") {
+      const slots = byStart(plan.school.slots)
+      const slot = slots.find((item) => item.id === source.id)
+      if (!slot) return null
+      return (
+        <SlotSheet
+          slot={slot}
+          onChange={(partial) => setSlots(slots.map((item) => (item.id === slot.id ? { ...item, ...partial } : item)))}
+          onClose={close}
+          onDelete={() => {
+            setSlots(slots.filter((item) => item.id !== slot.id))
+            close()
+          }}
+          onDuplicate={() => {
+            const copy = duplicateSlot(slot, slots)
+            setSlots([...slots, copy])
+            setEditing({ tab: "school", id: copy.id })
+          }}
+        />
+      )
+    }
+    const items = plan.after.items
+    const item = items.find((row) => row.id === source.id)
+    if (!item) return null
+    return (
+      <AfterSheet
+        item={item}
+        onChange={(partial) => setItems(items.map((row) => (row.id === item.id ? { ...row, ...partial } : row)))}
+        onClose={close}
+        onDelete={() => {
+          setItems(items.filter((row) => row.id !== item.id))
+          close()
+        }}
+        onDuplicate={() => {
+          const copy = { ...item, id: crypto.randomUUID() }
+          setItems([...items, copy])
+          setEditing({ tab: "after", id: copy.id })
+        }}
+      />
+    )
+  }
 
   function askExport() {
     if (exporting || saving || sharing) return
@@ -258,14 +325,15 @@ export default function Preview() {
               events={sheet.events}
               onSelect={(event) => {
                 if (!event.source || busy) return
-                const search = new URLSearchParams({ tab: event.source.tab, open: event.source.id })
-                navigate(`/create?${search.toString()}`)
+                setEditing(event.source)
               }}
             />
           </div>
         </div>
         <PolicyLinks />
       </div>
+
+      {editing ? renderSheet(editing) : null}
 
       <div className="preview-dock">
         <Link className="pv-btn is-edit" to={editTo}>
