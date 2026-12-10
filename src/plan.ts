@@ -289,6 +289,7 @@ export function toSheetModel(plan: EditorPlan): SheetModel {
         events.push({
           id: `${item.id}-${day}`,
           type: "range",
+          source: { tab: "school", id: item.id },
           day,
           startTime: item.startTime,
           endTime: item.endTime,
@@ -303,6 +304,7 @@ export function toSheetModel(plan: EditorPlan): SheetModel {
       events.push({
         id: `arrival-${day}`,
         type: "point",
+        source: { tab: "school", id: "arrival" },
         day,
         time: plan.school.arrivalTime,
         title: "등교",
@@ -321,6 +323,7 @@ export function toSheetModel(plan: EditorPlan): SheetModel {
           events.push({
             id: `${item.id}-${day}`,
             type: "point",
+            source: { tab: "after", id: item.id },
             day,
             time: item.startTime,
             title,
@@ -333,6 +336,7 @@ export function toSheetModel(plan: EditorPlan): SheetModel {
         events.push({
           id: `${item.id}-${day}`,
           type: "range",
+          source: { tab: "after", id: item.id },
           day,
           startTime: item.startTime,
           endTime: item.endTime,

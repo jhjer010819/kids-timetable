@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties, type RefObject } from "react"
+import { useMemo, type CSSProperties, type KeyboardEvent, type RefObject } from "react"
 import { BrandMark } from "./BrandMark"
 import {
   boardHeight,
@@ -36,6 +36,8 @@ type TimetableSheetProps = {
   visibleDays: DayId[]
   events: TimetableEvent[]
   onDelete?: (id: string) => void
+  /** Called when a block or badge is tapped; makes them tappable on screen. */
+  onSelect?: (event: TimetableEvent) => void
 }
 
 export function TimetableSheet({
@@ -46,7 +48,22 @@ export function TimetableSheet({
   visibleDays,
   events,
   onDelete,
+  onSelect,
 }: TimetableSheetProps) {
+  const tapProps = (event: TimetableEvent) =>
+    onSelect && event.source
+      ? {
+          role: "button" as const,
+          tabIndex: 0,
+          onClick: () => onSelect(event),
+          onKeyDown: (key: KeyboardEvent) => {
+            if (key.key === "Enter" || key.key === " ") {
+              key.preventDefault()
+              onSelect(event)
+            }
+          },
+        }
+      : {}
   const height = boardHeight(startHour, endHour)
   const hours = useMemo(() => {
     const list: number[] = []
@@ -125,7 +142,10 @@ export function TimetableSheet({
                     return (
                       <article
                         key={event.id}
-                        className={compact ? "range-card is-compact" : "range-card"}
+                        {...tapProps(event)}
+                        className={[compact ? "range-card is-compact" : "range-card", onSelect && event.source ? "is-tappable" : ""]
+                          .filter(Boolean)
+                          .join(" ")}
                         style={{ ...tone, top, height: blockHeight }}
                         title={`${event.title} ${event.startTime}–${event.endTime}`}
                       >
@@ -166,7 +186,13 @@ export function TimetableSheet({
                         <span className="point-line" style={{ background: event.color }} />
                         <span className="point-pin" style={{ background: event.color }} />
                         <div
-                          className={placement.align === "end" ? "point-badge is-end" : "point-badge"}
+                          {...tapProps(event)}
+                          className={[
+                            placement.align === "end" ? "point-badge is-end" : "point-badge",
+                            onSelect && event.source ? "is-tappable" : "",
+                          ]
+                            .filter(Boolean)
+                            .join(" ")}
                           style={{
                             borderColor: event.color,
                             transform:

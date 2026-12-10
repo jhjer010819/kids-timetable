@@ -1,6 +1,6 @@
 import { toBlob, toPng } from "html-to-image"
 import { useEffect, useRef, useState } from "react"
-import { Link, useSearchParams } from "react-router-dom"
+import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import { presentInterstitial } from "./ads"
 import { AdGate } from "./components/AdGate"
 import { BrandMark } from "./components/BrandMark"
@@ -55,6 +55,7 @@ function TalkIcon() {
 
 export default function Preview() {
   const [params] = useSearchParams()
+  const navigate = useNavigate()
   const tab = params.get("tab") === "after" ? "after" : "school"
   const plan = loadPlan()
   const sheet = toSheetModel(plan)
@@ -228,10 +229,7 @@ export default function Preview() {
 
         <div className="editor-title">
           <h1>이번 주 시간표</h1>
-          <Link className="editor-preview" to={editTo}>
-            <EditIcon />
-            <span>시간표 편집하기</span>
-          </Link>
+          <p className="preview-tip">칸을 누르면 그 일정을 바로 고칠 수 있어요.</p>
           <div className="title-actions">
             <button type="button" className="pv-btn is-png" disabled={busy} onClick={askExport}>
               <DownloadIcon />
@@ -258,6 +256,11 @@ export default function Preview() {
               endHour={sheet.endHour}
               visibleDays={sheet.visibleDays}
               events={sheet.events}
+              onSelect={(event) => {
+                if (!event.source || busy) return
+                const search = new URLSearchParams({ tab: event.source.tab, open: event.source.id })
+                navigate(`/create?${search.toString()}`)
+              }}
             />
           </div>
         </div>

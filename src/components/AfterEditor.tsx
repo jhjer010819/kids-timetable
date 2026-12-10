@@ -1,7 +1,7 @@
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
 import { DayToggles } from "./DayToggles"
-import { TimeField } from "./TimeField"
-import { addMinutes } from "../time"
+import { DurationChips, TimePicker } from "./TimePicker"
+import { addMinutes, toMinutes } from "../time"
 import { DAY_LABEL, WEEKDAYS, orderedDays, type DayId } from "../types"
 import {
   AFTER_CATEGORIES,
@@ -32,10 +32,16 @@ function daySummary(days: readonly DayId[]): string {
 type AfterEditorProps = {
   after: AfterPlan
   onChange: (after: AfterPlan) => void
+  /** An item to open and scroll to, e.g. one tapped on the preview. */
+  focusId?: string | null
 }
 
-export function AfterEditor({ after, onChange }: AfterEditorProps) {
-  const [openId, setOpenId] = useState<string | null>(null)
+export function AfterEditor({ after, onChange, focusId = null }: AfterEditorProps) {
+  const [openId, setOpenId] = useState<string | null>(focusId)
+  useEffect(() => {
+    if (!focusId) return
+    document.querySelector(`[data-slot-id="${CSS.escape(focusId)}"]`)?.scrollIntoView({ block: "center" })
+  }, [focusId])
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const afterRef = useRef(after)
   afterRef.current = after
@@ -60,19 +66,17 @@ export function AfterEditor({ after, onChange }: AfterEditorProps) {
     onChange({ ...current, items: next })
   }
 
-  function stopDrag(event: PointerEvent, id: string) {
+  function stopDrag(event: PointerEvent) {
     const drag = dragRef.current
     if (!drag || event.pointerId !== drag.pointerId) return
     window.removeEventListener("pointermove", drag.move)
     window.removeEventListener("pointerup", drag.up)
     window.removeEventListener("pointercancel", drag.up)
-    const dragged = drag.dragging
     dragRef.current = null
     setDraggingId(null)
-    if (!dragged) setOpenId((current) => (current === id ? null : id))
   }
 
-  function beginDrag(event: ReactPointerEvent<HTMLDivElement>, id: string) {
+  function beginDrag(event: ReactPointerEvent<HTMLElement>, id: string) {
     if (event.button !== 0) return
     if ((event.target as HTMLElement).closest(".slot-x")) return
     event.preventDefault()
@@ -93,7 +97,7 @@ export function AfterEditor({ after, onChange }: AfterEditorProps) {
       })
       if (over?.dataset.slotId) moveItemById(drag.id, over.dataset.slotId)
     }
-    const up = (pointer: PointerEvent) => stopDrag(pointer, id)
+    const up = (pointer: PointerEvent) => stopDrag(pointer)
     dragRef.current = { id, pointerId: event.pointerId, startY: event.clientY, dragging: false, move, up }
     window.addEventListener("pointermove", move)
     window.addEventListener("pointerup", up)
@@ -161,12 +165,20 @@ export function AfterEditor({ after, onChange }: AfterEditorProps) {
                   }
                 >
                   <div className="slot-summary">
+                    <span
+                      className="slot-grip"
+                      aria-hidden="true"
+                      title="끌어서 순서 바꾸기"
+                      onPointerDown={(event) => beginDrag(event, item.id)}
+                    >
+                      ⋮⋮
+                    </span>
                     <div
                       className="slot-hit"
                       role="button"
                       tabIndex={0}
                       aria-expanded={open}
-                      onPointerDown={(event) => beginDrag(event, item.id)}
+                      onClick={() => setOpenId(open ? null : item.id)}
                       onKeyDown={(event) => {
                         if (event.key === "Enter" || event.key === " ") {
                           event.preventDefault()
@@ -229,17 +241,25 @@ export function AfterEditor({ after, onChange }: AfterEditorProps) {
                             🕐
                           </span>
                           <span className="time-box">
-                            <TimeField
+                            <TimePicker
                               label={pickup ? "시간" : "시작"}
                               value={item.startTime}
-                              onChange={(startTime) => patch(item.id, { startTime })}
+                              onChange={(startTime) => {
+                                if (pickup) {
+                                  patch(item.id, { startTime, endTime: startTime })
+                                  return
+                                }
+                                const length = toMinutes(item.endTime) - toMinutes(item.startTime)
+                                const endTime = length > 0 ? addMinutes(startTime, length) : addMinutes(startTime, 60)
+                                patch(item.id, { startTime, endTime })
+                              }}
                             />
                             {pickup ? null : (
                               <>
                                 <span className="time-dash" aria-hidden="true">
                                   –
                                 </span>
-                                <TimeField
+                                <TimePicker
                                   label="종료"
                                   value={item.endTime}
                                   onChange={(endTime) => patch(item.id, { endTime })}
@@ -249,6 +269,12 @@ export function AfterEditor({ after, onChange }: AfterEditorProps) {
                           </span>
                         </span>
                       </div>
+                      {pickup ? null : (
+                        <DurationChips
+                          minutes={toMinutes(item.endTime) - toMinutes(item.startTime)}
+                          onPick={(length) => patch(item.id, { endTime: addMinutes(item.startTime, length) })}
+                        />
+                      )}
                       {invalid ? <p className="form-error">종료 시각은 시작보다 늦어야 합니다.</p> : null}
                       <DayToggles days={item.days} onChange={(days) => patch(item.id, { days })} />
                     </div>

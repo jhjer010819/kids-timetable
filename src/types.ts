@@ -18,8 +18,12 @@ export const DAY_LABEL: Record<DayId, string> = {
   Sun: "일",
 }
 
+/** Where a sheet event came from in the editor, so tapping it can open that item. */
+export type EventSource = { tab: "school" | "after"; id: string }
+
 export type RangeEvent = {
   id: string
+  source?: EventSource
   type: "range"
   day: DayId
   startTime: string
@@ -30,6 +34,7 @@ export type RangeEvent = {
 
 export type PointEvent = {
   id: string
+  source?: EventSource
   type: "point"
   day: DayId
   time: string

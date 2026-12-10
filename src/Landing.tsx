@@ -9,22 +9,26 @@ const BENEFITS = [
   { icon: "shield", label: "회원가입 없이 사용", tone: "indigo" },
 ] as const
 
-const REVIEWS = [
+const USES = [
   {
-    quote: "학원 셔틀 시간 겹쳐서 매번 헷갈렸는데 한 장으로 정리하니 남편이랑 공유하기도 너무 편해요!",
-    name: "김*희 님",
-    grade: "초1 학부모",
+    title: "요일마다 다른 학원·셔틀 시간",
+    body: "월요일은 태권도, 화·목은 미술처럼 요일마다 바뀌는 일정을 요일별 칸에 나누어 한눈에 봅니다.",
   },
   {
-    quote: "아이한테 말로 설명하는 것보다 프린트해서 냉장고에 붙여주니 스스로 시간 보고 움직이네요.",
-    name: "박*은 님",
-    grade: "초2 학부모",
+    title: "아이 방에 붙여 두는 시간표",
+    body: "이미지로 저장해 프린트하면 아이가 스스로 시간을 보고 움직이는 데 도움이 됩니다.",
   },
   {
-    quote: "분 단위로 조정할 수 있는 시간표가 없어서 매번 엑셀로 만드느라 힘들었는데, 이 서비스로 해결했어요!",
-    name: "이*진 님",
-    grade: "초1 학부모",
+    title: "가족과 함께 보는 일정",
+    body: "카카오톡으로 시간표를 보내 픽업 시간과 학원 일정을 가족과 같이 확인합니다.",
   },
+] as const
+
+const STEPS = [
+  "학교 탭에서 등교 시각과 교시·쉬는 시간·점심시간을 맞춥니다. 기본 시간표가 들어 있어 바뀐 부분만 고치면 됩니다.",
+  "방과후 탭에서 학원, 돌봄, 픽업 같은 일정을 넣고 요일을 고릅니다. 시간은 시와 분을 눌러서 고릅니다.",
+  "미리보기에서 한 장으로 정리된 시간표를 확인하고, 고칠 칸은 눌러서 바로 수정합니다.",
+  "이미지로 저장하거나 카카오톡으로 공유합니다. 입력한 내용은 이 기기 브라우저에만 저장됩니다.",
 ] as const
 
 function Icon({ name, ...props }: { name: string } & SVGProps<SVGSVGElement>) {
@@ -145,31 +149,31 @@ export default function Landing() {
         </ul>
       </main>
 
-      <section className="land-reviews" aria-labelledby="reviews-title">
+      <section className="land-reviews" aria-labelledby="uses-title">
         <div className="land-reviews-inner">
           <div className="land-reviews-head">
-            <span className="land-eyebrow">Real Reviews</span>
-            <h2 id="reviews-title">선배 학부모님들의 솔직한 후기</h2>
-            <p>복잡한 일상 속, 작은 시간표 한 장이 가져온 변화를 경험해보세요.</p>
+            <span className="land-eyebrow">How it helps</span>
+            <h2 id="uses-title">이럴 때 쓰기 좋아요</h2>
+            <p>학교 시간표와 방과후 일정을 분 단위로 한 장에 모읍니다.</p>
           </div>
           <ul className="land-review-grid">
-            {REVIEWS.map((review) => (
-              <li key={review.name} className="land-review">
+            {USES.map((use) => (
+              <li key={use.title} className="land-review">
                 <div>
-                  <div className="land-stars" aria-label="별 5개">
-                    {Array.from({ length: 5 }, (_, index) => (
-                      <Icon key={index} name="star" />
-                    ))}
-                  </div>
-                  <p>“{review.quote}”</p>
-                </div>
-                <div className="land-review-foot">
-                  <span>{review.name}</span>
-                  <span>{review.grade}</span>
+                  <h3 className="land-use-title">{use.title}</h3>
+                  <p>{use.body}</p>
                 </div>
               </li>
             ))}
           </ul>
+          <div className="land-guide">
+            <h2>초등 시간표 만드는 방법</h2>
+            <ol>
+              {STEPS.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+          </div>
           <div className="land-reviews-cta">
             <StartLink className="land-cta is-compact">지금 바로 시간표 만들기</StartLink>
           </div>

@@ -12,6 +12,7 @@ type EditorTab = "school" | "after"
 export default function Editor() {
   const [params, setParams] = useSearchParams()
   const tab: EditorTab = params.get("tab") === "school" ? "school" : "after"
+  const focusId = params.get("open")
   const [plan, setPlan] = useState(loadPlan)
 
   function selectTab(next: EditorTab) {
@@ -94,9 +95,9 @@ export default function Editor() {
           aria-labelledby={tab === "school" ? "tab-school" : "tab-after"}
         >
           {tab === "school" ? (
-            <SchoolEditor school={plan.school} onChange={updateSchool} />
+            <SchoolEditor school={plan.school} onChange={updateSchool} focusId={focusId} />
           ) : (
-            <AfterEditor after={plan.after} onChange={updateAfter} />
+            <AfterEditor after={plan.after} onChange={updateAfter} focusId={focusId} />
           )}
         </div>
 

@@ -19,6 +19,10 @@ export default defineConfig({
       apply: 'build',
       closeBundle() {
         copyFileSync('dist/index.html', 'dist/404.html')
+        // GitHub Pages serves /create from create.html, so deep links answer 200
+        // instead of falling through to 404.html.
+        copyFileSync('dist/index.html', 'dist/create.html')
+        copyFileSync('dist/index.html', 'dist/preview.html')
       },
     },
   ],

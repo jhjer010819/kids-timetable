@@ -981,9 +981,11 @@ button {
 
 .point-title {
   min-width: 0;
+  overflow: hidden;
   font-size: 12px;
   font-weight: 700;
-  white-space: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .icon-x {
@@ -1480,14 +1482,9 @@ button {
   align-items: center;
   gap: 12px;
   min-width: 0;
-  padding: 12px 8px 12px 14px;
-  cursor: grab;
-  touch-action: none;
+  padding: 12px 8px 12px 4px;
+  cursor: pointer;
   user-select: none;
-}
-
-.slot-hit:active {
-  cursor: grabbing;
 }
 
 .slot-timechip {
@@ -2663,4 +2660,225 @@ a.btn-ghost {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+
+/* ---- Editing: drag only by the grip, so swiping a card scrolls the page ---- */
+.slot-grip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  width: 28px;
+  color: #cbd5e1;
+  font-size: 14px;
+  letter-spacing: -3px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.slot-grip:active {
+  color: #6366f1;
+  cursor: grabbing;
+}
+
+/* ---- Time picker: a button that opens a sheet of hour and minute chips ---- */
+.time-trigger {
+  min-width: 4.4rem;
+  padding: 6px 10px;
+  border: 1px solid #c7d2fe;
+  border-radius: 10px;
+  background: #eef2ff;
+  color: #3730a3;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.editor-page .time-box {
+  border: 0;
+  padding: 0;
+  gap: 6px;
+}
+
+.time-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.35);
+}
+
+.time-sheet {
+  width: min(32rem, 100%);
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
+  border-radius: 20px 20px 0 0;
+  background: #ffffff;
+  box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.15);
+}
+
+.time-sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.time-sheet-label {
+  color: #64748b;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.time-sheet-value {
+  color: #0f172a;
+  font-size: 24px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.time-sheet-done {
+  margin-left: auto;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: #4f46e5;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 800;
+}
+
+.time-sheet-caption {
+  margin: 12px 0 6px;
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.time-chips {
+  display: grid;
+  gap: 6px;
+}
+
+.time-chips.is-hours {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.time-chips.is-minutes {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.time-chip,
+.duration-chip {
+  padding: 10px 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #334155;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.time-chip.is-on,
+.duration-chip.is-on {
+  border-color: #4f46e5;
+  background: #4f46e5;
+  color: #ffffff;
+}
+
+.duration-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.duration-chip {
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+/* ---- Preview: tap a block or badge to edit it ---- */
+.is-tappable {
+  cursor: pointer;
+}
+
+.range-card.is-tappable:active,
+.point-badge.is-tappable:active {
+  filter: brightness(0.95);
+}
+
+.is-capturing .is-tappable {
+  cursor: default;
+}
+
+/* ---- The saved image lays out by font metrics it cannot embed, so keep labels on one line ---- */
+.sheet-head h2,
+.sheet-meta,
+.legend,
+.sheet-brand {
+  white-space: nowrap;
+}
+
+.sheet-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+/* ---- Leave room for the fixed bottom button ---- */
+.editor-frame {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+/* ---- Landing: use cases and how-to ---- */
+.land-use-title {
+  margin: 0 0 8px;
+  color: #0f172a;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.land-guide {
+  max-width: 44rem;
+  margin: 32px auto 0;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.7;
+  text-align: left;
+}
+
+.land-guide h2 {
+  margin: 0 0 10px;
+  font-size: 18px;
+}
+
+.land-guide ol {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.land-guide li + li {
+  margin-top: 6px;
+}
+
+.preview-frame {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+/* The saved image is drawn without the web font, so a title can come out a little wider
+   than it measured on screen: let it run on instead of cutting it to "…". */
+.is-capturing .point-title {
+  overflow: visible;
+  text-overflow: clip;
 }
