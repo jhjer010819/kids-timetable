@@ -186,3 +186,43 @@ export function isDark(hex: string): boolean {
   if (!rgb) return false
   return (0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b) / 255 < 0.62
 }
+
+export type RangeLane = { lane: number; lanes: number }
+
+/**
+ * Side-by-side lanes for blocks that overlap on one day, as calendar apps do:
+ * blocks that share time split the column, and a block that only touches
+ * another (one ends as the next starts) keeps the full width.
+ */
+export function layoutRanges(
+  ranges: readonly { id: string; startTime: string; endTime: string }[],
+): Map<string, RangeLane> {
+  const sorted = [...ranges].sort(
+    (a, b) => toMinutes(a.startTime) - toMinutes(b.startTime) || toMinutes(b.endTime) - toMinutes(a.endTime),
+  )
+  const result = new Map<string, RangeLane>()
+  let group: { id: string; lane: number }[] = []
+  let laneEnds: number[] = []
+  let groupEnd = -1
+
+  const flush = () => {
+    for (const item of group) result.set(item.id, { lane: item.lane, lanes: laneEnds.length })
+    group = []
+    laneEnds = []
+  }
+
+  for (const range of sorted) {
+    const start = toMinutes(range.startTime)
+    const end = Math.max(toMinutes(range.endTime), start + 1)
+    if (start >= groupEnd) flush()
+    let lane = laneEnds.findIndex((laneEnd) => laneEnd <= start)
+    if (lane < 0) {
+      lane = laneEnds.length
+      laneEnds.push(end)
+    } else laneEnds[lane] = end
+    group.push({ id: range.id, lane })
+    groupEnd = Math.max(groupEnd, end)
+  }
+  flush()
+  return result
+}

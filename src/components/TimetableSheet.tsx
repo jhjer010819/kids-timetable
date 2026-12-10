@@ -4,6 +4,7 @@ import {
   boardHeight,
   eventIntersectsBoard,
   layoutPointLabels,
+  layoutRanges,
   yAt,
   PX_PER_MINUTE,
 } from "../time"
@@ -110,6 +111,7 @@ export function TimetableSheet({
         {visibleDays.map((day) => {
           const dayEvents = byDay.get(day) ?? []
           const pointLabels = layoutPointLabels(dayEvents, startHour, endHour)
+          const lanes = layoutRanges(dayEvents.filter((event) => event.type === "range"))
           const weekend = day === "Sat" || day === "Sun"
           return (
             <section key={day} className={weekend ? "day-col weekend" : "day-col"} aria-label={DAY_LABEL[day]}>
@@ -139,14 +141,27 @@ export function TimetableSheet({
                     if (blockHeight < 1) return null
                     const compact = blockHeight < 46
                     const tone = paintCard(event.color)
+                    const { lane, lanes: laneCount } = lanes.get(event.id) ?? { lane: 0, lanes: 1 }
+                    const split: CSSProperties =
+                      laneCount > 1
+                        ? {
+                            left: `calc(var(--lane-pad) + (100% - 2 * var(--lane-pad)) * ${lane} / ${laneCount})`,
+                            width: `calc((100% - 2 * var(--lane-pad)) / ${laneCount} - 2px)`,
+                            right: "auto",
+                          }
+                        : {}
                     return (
                       <article
                         key={event.id}
                         {...tapProps(event)}
-                        className={[compact ? "range-card is-compact" : "range-card", onSelect && event.source ? "is-tappable" : ""]
+                        className={[
+                          compact ? "range-card is-compact" : "range-card",
+                          laneCount > 1 ? "is-split" : "",
+                          onSelect && event.source ? "is-tappable" : "",
+                        ]
                           .filter(Boolean)
                           .join(" ")}
-                        style={{ ...tone, top, height: blockHeight }}
+                        style={{ ...tone, top, height: blockHeight, ...split }}
                         title={`${event.title} ${event.startTime}–${event.endTime}`}
                       >
                         {onDelete ? (
@@ -162,7 +177,7 @@ export function TimetableSheet({
                         <p className="range-title">{event.title}</p>
                         {compact ? null : (
                           <p className="range-time">
-                            {event.startTime}–{event.endTime}
+                            {event.startTime}–<wbr />{event.endTime}
                           </p>
                         )}
                       </article>

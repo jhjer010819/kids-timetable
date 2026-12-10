@@ -3098,3 +3098,24 @@ a.btn-ghost {
     animation: none;
   }
 }
+
+/* Overlapping blocks share the day column side by side */
+.day-body {
+  --lane-pad: 6px;
+}
+.preview-page .day-body {
+  --lane-pad: 4px;
+}
+.range-card.is-split {
+  padding: 5px 4px 5px 6px;
+}
+.day-body .range-card.is-split .range-title {
+  font-size: 12px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+.day-body .range-card.is-split .range-time {
+  font-size: 11px;
+  line-height: 1.3;
+}
