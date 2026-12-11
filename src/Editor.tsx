@@ -32,7 +32,7 @@ export default function Editor() {
   }
 
   function resetPlan() {
-    const ok = window.confirm("입력한 학교와 방과후 일정을 처음 상태로 되돌릴까요?")
+    const ok = window.confirm("예시 일정으로 되돌릴까요? 지금까지 입력한 학교·방과후 일정은 지워집니다.")
     if (!ok) return
     setPlan(defaultPlan())
   }
