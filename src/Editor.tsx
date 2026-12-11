@@ -103,7 +103,7 @@ export default function Editor() {
 
         <div className="editor-dock">
           <button type="button" className="reset-plan" onClick={resetPlan}>
-            기본값으로 되돌리기
+            예시 일정으로 되돌리기
           </button>
         </div>
           </div>

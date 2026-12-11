@@ -254,7 +254,7 @@ export function TimetableSheet({
             <i className="swatch-after" /> 방과후/학원
           </span>
           <span className="legend">
-            <i className="swatch-pin" /> 시점 일정 (등교/픽업)
+            <i className="swatch-pin" /> 핀 일정 (등교·셔틀·픽드랍)
           </span>
         </div>
         <div className="sheet-brand">

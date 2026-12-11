@@ -12,6 +12,8 @@ export type SchoolSlot = {
   subject: string
   subjects: Partial<Record<DayId, string>>
   days: DayId[]
+  /** A starter item the app filled in; editing it makes it the user's own. */
+  sample?: boolean
 }
 
 export const SUBJECT_PRESETS = [
@@ -101,6 +103,18 @@ export type SchoolPlan = {
 export const AFTER_CATEGORIES = ["학원", "휴식", "픽업", "이동", "방과후", "돌봄", "늘봄", "기타"] as const
 export type AfterCategory = (typeof AFTER_CATEGORIES)[number]
 
+/** What people see; the stored value stays the same so saved plans still load. */
+export const AFTER_LABEL: Record<AfterCategory, string> = {
+  학원: "학원",
+  휴식: "휴식",
+  픽업: "셔틀·픽드랍",
+  이동: "이동",
+  방과후: "방과후",
+  돌봄: "돌봄",
+  늘봄: "늘봄",
+  기타: "기타",
+}
+
 export const AFTER_ICON: Record<AfterCategory, string> = {
   학원: "✏️",
   휴식: "☕",
@@ -119,6 +133,8 @@ export type AfterItem = {
   startTime: string
   endTime: string
   days: DayId[]
+  /** A starter item the app filled in; editing it makes it the user's own. */
+  sample?: boolean
 }
 
 export type AfterPlan = {
@@ -159,7 +175,7 @@ function slot(
   startTime: string,
   endTime: string,
 ): SchoolSlot {
-  return { id, kind, label, startTime, endTime, subject: "", subjects: {}, days: [...WEEKDAYS] }
+  return { id, kind, label, startTime, endTime, subject: "", subjects: {}, days: [...WEEKDAYS], sample: true }
 }
 
 export function defaultPlan(): EditorPlan {
@@ -186,6 +202,7 @@ export function defaultPlan(): EditorPlan {
           startTime: "14:00",
           endTime: "14:00",
           days: [...WEEKDAYS],
+          sample: true,
         },
         {
           id: "after-2",
@@ -194,6 +211,7 @@ export function defaultPlan(): EditorPlan {
           startTime: "14:00",
           endTime: "15:00",
           days: [...WEEKDAYS],
+          sample: true,
         },
         {
           id: "after-3",
@@ -202,6 +220,7 @@ export function defaultPlan(): EditorPlan {
           startTime: "15:00",
           endTime: "16:00",
           days: ["Tue", "Thu"],
+          sample: true,
         },
       ],
     },
@@ -240,7 +259,7 @@ export function createSlot(kind: SlotKind, slots: SchoolSlot[]): SchoolSlot {
   const duration = kind === "break" ? 10 : kind === "lunch" ? 50 : 40
   const periodCount = slots.filter((item) => item.kind === "period").length + 1
   const label = kind === "period" ? `${periodCount}교시` : kind === "lunch" ? "점심시간" : "쉬는 시간"
-  return slot(crypto.randomUUID(), kind, label, startTime, addMinutes(startTime, duration))
+  return { ...slot(crypto.randomUUID(), kind, label, startTime, addMinutes(startTime, duration)), sample: false }
 }
 
 export function createAfterItem(): AfterItem {
@@ -316,7 +335,7 @@ export function toSheetModel(plan: EditorPlan): SheetModel {
 
   if (!plan.after.skipped) {
     for (const item of plan.after.items) {
-      const title = item.name.trim() || item.category
+      const title = item.name.trim() || AFTER_LABEL[item.category]
       for (const day of orderedDays(item.days)) {
         days.add(day)
         if (item.category === "픽업") {
@@ -407,6 +426,7 @@ export function duplicateSlot(slot: SchoolSlot, slots: SchoolSlot[]): SchoolSlot
     label: slot.kind === "period" ? createSlot("period", slots).label : slot.label,
     subjects: {},
     subject: "",
+    sample: false,
     startTime: slot.endTime,
     endTime: addMinutes(slot.endTime, length),
   }

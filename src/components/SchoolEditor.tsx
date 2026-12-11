@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { SlotSheet, daySummary } from "./ItemSheets"
+import { ItemRow, SampleNote } from "./ItemRow"
 import { SubjectBoard } from "./SubjectBoard"
 import { TimeInput } from "./TimeInput"
 import {
@@ -48,7 +49,7 @@ export function SchoolEditor({ school, onChange, focusId = null }: SchoolEditorP
   }
 
   function patchSlot(id: string, partial: Partial<SchoolSlot>) {
-    setSlots(school.slots.map((slot) => (slot.id === id ? { ...slot, ...partial } : slot)))
+    setSlots(school.slots.map((slot) => (slot.id === id ? { ...slot, ...partial, sample: false } : slot)))
   }
 
   function add(kind: SlotKind) {
@@ -70,7 +71,7 @@ export function SchoolEditor({ school, onChange, focusId = null }: SchoolEditorP
         if (subject) subjects[day] = subject
         else delete subjects[day]
         const days = subject && !slot.days.includes(day) ? orderedDays([...slot.days, day]) : slot.days
-        return { ...slot, subjects, subject: "", days }
+        return { ...slot, subjects, subject: "", days, sample: false }
       }),
     })
   }
@@ -100,29 +101,26 @@ export function SchoolEditor({ school, onChange, focusId = null }: SchoolEditorP
         <p className="editor-note">학교 일정은 시간표에서 빠지고, 방과후만 넣을 수 있습니다.</p>
       ) : (
         <>
+          {slots.some((slot) => slot.sample) ? (
+            <SampleNote text="많이 쓰는 초등 시간표로 채워 뒀어요. 우리 학교 시간과 다르면 눌러서 고쳐 주세요." />
+          ) : null}
+          {slots.length === 0 ? <p className="editor-empty">아래 버튼으로 교시와 쉬는 시간을 순서대로 넣어 보세요.</p> : null}
           <ul className="row-list">
             {slots.map((slot) => {
               const subject = subjectSummary(slot)
               return (
-                <li key={slot.id}>
-                  <button
-                    type="button"
-                    className="item-row"
-                    data-slot-id={slot.id}
-                    onClick={() => setOpenId(slot.id)}
-                  >
-                    <span className="item-row-time">{slot.startTime}</span>
-                    <span className="item-row-bar" style={{ background: SLOT_TONE[slot.kind].block }} />
-                    <span className="item-row-copy">
-                      <span className="item-row-title">{slot.label}</span>
-                      <span className="item-row-sub">
-                        {slot.startTime}–{slot.endTime}
-                        {subject ? ` · ${subject}` : ""}
-                      </span>
-                    </span>
-                    <span className="item-row-days">{daySummary(activeDays(slot))}</span>
-                  </button>
-                </li>
+                <ItemRow
+                  key={slot.id}
+                  id={slot.id}
+                  startTime={slot.startTime}
+                  endTime={slot.endTime}
+                  color={SLOT_TONE[slot.kind].block}
+                  title={slot.label}
+                  sub={subject || undefined}
+                  days={daySummary(activeDays(slot))}
+                  sample={slot.sample}
+                  onOpen={() => setOpenId(slot.id)}
+                />
               )
             })}
           </ul>

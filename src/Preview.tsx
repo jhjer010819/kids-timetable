@@ -170,7 +170,7 @@ export default function Preview() {
           key={slot.id}
           copied={copiedId === slot.id}
           slot={slot}
-          onChange={(partial) => setSlots(slots.map((item) => (item.id === slot.id ? { ...item, ...partial } : item)))}
+          onChange={(partial) => setSlots(slots.map((item) => (item.id === slot.id ? { ...item, ...partial, sample: false } : item)))}
           onClose={close}
           onDelete={() => {
             setSlots(slots.filter((item) => item.id !== slot.id))
@@ -193,14 +193,14 @@ export default function Preview() {
         key={item.id}
         copied={copiedId === item.id}
         item={item}
-        onChange={(partial) => setItems(items.map((row) => (row.id === item.id ? { ...row, ...partial } : row)))}
+        onChange={(partial) => setItems(items.map((row) => (row.id === item.id ? { ...row, ...partial, sample: false } : row)))}
         onClose={close}
         onDelete={() => {
           setItems(items.filter((row) => row.id !== item.id))
           close()
         }}
         onDuplicate={() => {
-          const copy = { ...item, id: crypto.randomUUID() }
+          const copy = { ...item, id: crypto.randomUUID(), sample: false }
           setItems([...items, copy])
           setCopiedId(copy.id)
           setEditing({ tab: "after", id: copy.id })

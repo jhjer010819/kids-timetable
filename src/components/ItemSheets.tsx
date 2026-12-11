@@ -5,6 +5,7 @@ import { addMinutes, toMinutes } from "../time"
 import { DAY_LABEL, WEEKDAYS, orderedDays, type DayId } from "../types"
 import {
   AFTER_CATEGORIES,
+  AFTER_LABEL,
   SLOT_TONE,
   activeDays,
   afterColor,
@@ -80,7 +81,7 @@ export function AfterSheet({ item, onChange, ...actions }: AfterSheetProps) {
         <input
           className="sheet-name"
           aria-label="이름"
-          placeholder={`이름 (예: 태권도)`}
+          placeholder={pickup ? "이름 (예: 학원 셔틀 탑승)" : "이름 (예: 태권도)"}
           value={item.name}
           onChange={(event) => onChange({ name: event.target.value })}
         />
@@ -98,7 +99,7 @@ export function AfterSheet({ item, onChange, ...actions }: AfterSheetProps) {
         >
           {AFTER_CATEGORIES.map((category) => (
             <option key={category} value={category}>
-              {category}
+              {AFTER_LABEL[category]}
             </option>
           ))}
         </select>

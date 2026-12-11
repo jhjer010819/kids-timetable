@@ -55,6 +55,7 @@ function readSlot(value: unknown): SchoolSlot | null {
     subject: "",
     subjects,
     days: orderedDays([...days, ...named]),
+    ...(slot.sample === true ? { sample: true } : {}),
   }
 }
 
@@ -70,6 +71,7 @@ function readAfterItem(value: unknown): AfterItem | null {
     startTime: item.startTime,
     endTime: item.endTime,
     days: readDays(item.days),
+    ...(item.sample === true ? { sample: true } : {}),
   }
 }
 
