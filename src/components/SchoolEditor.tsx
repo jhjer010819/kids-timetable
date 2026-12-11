@@ -102,7 +102,10 @@ export function SchoolEditor({ school, onChange, focusId = null }: SchoolEditorP
       ) : (
         <>
           {slots.some((slot) => slot.sample) ? (
-            <SampleNote text="많이 쓰는 초등 시간표로 채워 뒀어요. 우리 학교 시간과 다르면 눌러서 고쳐 주세요." />
+            <SampleNote
+              text="많이 쓰는 초등 시간표로 채워 뒀어요. 우리 학교 시간과 다르면 눌러서 고쳐 주세요."
+              onKeep={() => setSlots(school.slots.map((slot) => ({ ...slot, sample: false })))}
+            />
           ) : null}
           {slots.length === 0 ? <p className="editor-empty">아래 버튼으로 교시와 쉬는 시간을 순서대로 넣어 보세요.</p> : null}
           <ul className="row-list">

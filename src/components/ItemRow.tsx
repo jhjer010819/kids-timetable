@@ -40,12 +40,26 @@ export function ItemRow({ id, startTime, endTime, color, title, untitled, sub, d
   )
 }
 
-export function SampleNote({ text, onClear }: { text: string; onClear?: () => void }) {
+export function SampleNote({
+  text,
+  onClear,
+  onKeep,
+}: {
+  text: string
+  onClear?: () => void
+  /** Keep the starter items as they are and drop the 예시 marks. */
+  onKeep?: () => void
+}) {
   return (
     <div className="sample-note">
       <p>
         <span aria-hidden="true">💡</span> {text}
       </p>
+      {onKeep ? (
+        <button type="button" className="sample-clear is-keep" onClick={onKeep}>
+          이대로 쓸게요
+        </button>
+      ) : null}
       {onClear ? (
         <button type="button" className="sample-clear" onClick={onClear}>
           예시 모두 지우기
