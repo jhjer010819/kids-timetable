@@ -770,6 +770,8 @@ button {
 
 .sheet {
   position: relative;
+  /* 핀 일정은 시간 순으로 z-index가 커진다(20 + 위치). 그 숫자가 시간표 밖의 수정 창·아래 바를 넘지 않게 여기서 가둔다. */
+  isolation: isolate;
   width: 100%;
   background: var(--surface);
   border-radius: 12px;

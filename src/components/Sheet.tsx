@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from "react"
+import { createPortal } from "react-dom"
 
 type SheetProps = {
   label: string
@@ -7,7 +8,11 @@ type SheetProps = {
   footer: ReactNode
 }
 
-/** A bottom sheet over the page: tap outside, press Escape or 완료 to close. */
+/**
+ * A bottom sheet over the page: tap outside, press Escape or 완료 to close.
+ * Rendered into <body> so no parent stacking context (the preview dock, the timetable
+ * with its pins) can draw on top of it.
+ */
 export function Sheet({ label, onClose, children, footer }: SheetProps) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -22,7 +27,7 @@ export function Sheet({ label, onClose, children, footer }: SheetProps) {
     }
   }, [onClose])
 
-  return (
+  return createPortal(
     <div className="item-sheet-backdrop" onClick={onClose}>
       <div
         className="item-sheet"
@@ -35,7 +40,8 @@ export function Sheet({ label, onClose, children, footer }: SheetProps) {
         <div className="item-sheet-body">{children}</div>
         <div className="item-sheet-foot">{footer}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
