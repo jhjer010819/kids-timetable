@@ -1,0 +1,48 @@
+name: Coupang affiliate feed
+
+# 학원 카테고리마다 쿠팡 상품을 찾아 public/affiliate/timetable.json 을 갱신한다.
+# 키는 브라우저에 넣지 않고 Actions secrets 로만 받는다.
+on:
+  schedule:
+    - cron: "27 18 * * *" # 매일 03:27 (한국시간)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: affiliate-feed
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build timetable links
+        env:
+          COUPANG_ACCESS_KEY: ${{ secrets.COUPANG_ACCESS_KEY }}
+          COUPANG_SECRET_KEY: ${{ secrets.COUPANG_SECRET_KEY }}
+        run: python scripts/build_timetable_feed.py
+      - name: Commit when the feed changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add public/affiliate/timetable.json
+          if git diff --cached --quiet -- public/affiliate/timetable.json; then
+            echo "피드가 그대로입니다."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update Coupang affiliate feed"
+          git push
+          if [ "${GITHUB_REF_NAME}" != "main" ]; then
+            echo "시험 실행이라 배포하지 않습니다."
+            exit 0
+          fi
+          gh workflow run deploy.yml --ref "${GITHUB_REF_NAME}"

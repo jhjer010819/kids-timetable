@@ -1,11 +1,13 @@
 import type { ReactNode, SVGProps } from "react"
 import { Link } from "react-router-dom"
+import { BrandMark } from "./components/BrandMark"
 import { RelatedFooter } from "./components/RelatedFooter"
 import { PolicyLinks } from "./components/PolicyLinks"
+import { SITE_NAME, SITE_OPERATOR } from "./brand"
 
 const BENEFITS = [
   { icon: "zap", label: "3초 만에 생성", tone: "amber" },
-  { icon: "message", label: "카톡 공유 가능", tone: "emerald" },
+  { icon: "message", label: "이미지 공유 가능", tone: "emerald" },
   { icon: "shield", label: "회원가입 없이 사용", tone: "indigo" },
 ] as const
 
@@ -20,15 +22,15 @@ const USES = [
   },
   {
     title: "가족과 함께 보는 일정",
-    body: "카카오톡으로 시간표를 보내 픽업 시간과 학원 일정을 가족과 같이 확인합니다.",
+    body: "시간표 이미지나 링크를 보내 픽업 시간과 학원 일정을 가족과 같이 확인합니다.",
   },
 ] as const
 
 const STEPS = [
   "학교 탭에서 등교 시각과 교시·쉬는 시간·점심시간을 맞춥니다. 기본 시간표가 들어 있어 바뀐 부분만 고치면 됩니다.",
-  "방과후 탭에서 학원, 돌봄, 픽업 같은 일정을 넣고 요일을 고릅니다. 시간은 시와 분을 눌러서 고릅니다.",
+  "방과후 탭에서 학원, 돌봄, 픽업 같은 일정을 넣고 요일을 고릅니다. 시간은 숫자로 입력합니다. 예: 1430 또는 14:30.",
   "미리보기에서 한 장으로 정리된 시간표를 확인하고, 고칠 칸은 눌러서 바로 수정합니다.",
-  "이미지로 저장하거나 카카오톡으로 공유합니다. 입력한 내용은 이 기기 브라우저에만 저장됩니다.",
+  "이미지로 저장하거나 공유합니다. 입력한 내용은 이 기기 브라우저에만 저장됩니다.",
 ] as const
 
 function Icon({ name, ...props }: { name: string } & SVGProps<SVGSVGElement>) {
@@ -114,10 +116,7 @@ export default function Landing() {
     <div className="landing">
       <header className="land-bar">
         <Link className="land-brand" to="/">
-          <span className="land-mark">
-            <Icon name="calendar" />
-          </span>
-          <span>초등 시간표</span>
+          <BrandMark />
         </Link>
         <span className="land-free">100% 무료</span>
       </header>
@@ -183,7 +182,7 @@ export default function Landing() {
       <RelatedFooter inset />
 
       <PolicyLinks />
-      <footer className="land-foot">© 2026 초등시간표. All rights reserved.</footer>
+      <footer className="land-foot">© 2026 {SITE_NAME} · {SITE_OPERATOR}</footer>
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
+import { BrandMark } from "./components/BrandMark"
 import { RelatedFooter } from "./components/RelatedFooter"
 import { PolicyLinks } from "./components/PolicyLinks"
 import { AfterEditor } from "./components/AfterEditor"
@@ -42,15 +43,7 @@ export default function Editor() {
       <div className="editor-frame">
         <header className="editor-bar">
           <Link className="land-brand" to="/">
-            <span className="land-mark">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M8 2v4" />
-                <path d="M16 2v4" />
-                <rect width="18" height="18" x="3" y="4" rx="2" />
-                <path d="M3 10h18" />
-              </svg>
-            </span>
-            <span>초등 시간표</span>
+            <BrandMark />
           </Link>
           <span className="editor-free">100% 무료</span>
         </header>

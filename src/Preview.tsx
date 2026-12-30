@@ -1,15 +1,17 @@
 import { toBlob, toPng } from "html-to-image"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
-import { presentInterstitial } from "./ads"
-import { AdGate } from "./components/AdGate"
+import { DOWNLOAD_FALLBACK } from "./brand"
+import { CoupangAds } from "./components/CoupangAds"
 import { BrandMark } from "./components/BrandMark"
 import { PolicyLinks } from "./components/PolicyLinks"
-import { TimetableSheet } from "./components/TimetableSheet"
-import { fallbackShare, kakaoKey, sendTimetableFeed, shareErrorMessage, uploadTimetableImage } from "./kakaoShare"
+import { SaveModal, type SavePhase } from "./components/SaveModal"
+import { SheetLegend, TimetableSheet } from "./components/TimetableSheet"
 import { AfterSheet, ArrivalSheet, SlotSheet } from "./components/ItemSheets"
 import { byStart, duplicateSlot, toSheetModel, type AfterItem, type SchoolSlot } from "./plan"
 import { loadPlan, savePlan } from "./planStorage"
+import { shareErrorMessage, sharePageUrl, shareTimetable } from "./share"
+import { PX_PER_MINUTE } from "./time"
 import type { EventSource } from "./types"
 
 const captureOptions = {
@@ -21,11 +23,7 @@ const captureOptions = {
 
 function fileSlug(title: string): string {
   const cleaned = title.trim().replace(/[\\/:*?"<>|]/g, "")
-  return cleaned || "kids-timetable"
-}
-
-function sharePageUrl(): string {
-  return `${window.location.origin}/`
+  return cleaned || DOWNLOAD_FALLBACK
 }
 
 function EditIcon() {
@@ -47,12 +45,60 @@ function DownloadIcon() {
   )
 }
 
-function TalkIcon() {
+function ShareIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+      <circle cx="18" cy="5" r="3" />
+      <circle cx="6" cy="12" r="3" />
+      <circle cx="18" cy="19" r="3" />
+      <path d="m8.6 13.5 6.8 4" />
+      <path d="m15.4 6.5-6.8 4" />
     </svg>
   )
+}
+
+function isAppleTouchDevice(): boolean {
+  const ua = navigator.userAgent
+  return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+}
+
+function usePhoneLayout(): boolean {
+  const [phone, setPhone] = useState(() => window.matchMedia("(max-width: 639px)").matches)
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 639px)")
+    const update = () => setPhone(media.matches)
+    media.addEventListener("change", update)
+    return () => media.removeEventListener("change", update)
+  }, [])
+  return phone
+}
+
+function useCompactScale(enabled: boolean, startHour: number, endHour: number): number {
+  const [scale, setScale] = useState(PX_PER_MINUTE)
+  useEffect(() => {
+    if (!enabled) return
+    const measure = () => {
+      const header = document.querySelector(".preview-compact-head")?.getBoundingClientRect()
+      const dock = document.querySelector(".preview-dock")?.getBoundingClientRect()
+      const legend = document.querySelector(".preview-legend")?.getBoundingClientRect().height ?? 28
+      const sheetChrome = 78
+      const top = (header?.bottom ?? 44) + 6
+      const bottom = (dock?.top ?? window.innerHeight - 88) - 8
+      const available = Math.max(200, bottom - top - legend - sheetChrome)
+      const minutes = Math.max(60, (endHour - startHour) * 60)
+      setScale(Math.max(0.48, available / minutes))
+    }
+    measure()
+    const frame = window.requestAnimationFrame(measure)
+    window.addEventListener("resize", measure)
+    window.visualViewport?.addEventListener("resize", measure)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      window.removeEventListener("resize", measure)
+      window.visualViewport?.removeEventListener("resize", measure)
+    }
+  }, [enabled, startHour, endHour])
+  return enabled ? scale : PX_PER_MINUTE
 }
 
 export default function Preview() {
@@ -62,6 +108,8 @@ export default function Preview() {
   const [editing, setEditing] = useState<EventSource | null>(null)
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const sheet = toSheetModel(plan)
+  const phone = usePhoneLayout()
+  const pxPerMinute = useCompactScale(phone, sheet.startHour, sheet.endHour)
 
   function setPlan(next: typeof plan) {
     setPlanState(next)
@@ -73,21 +121,17 @@ export default function Preview() {
   function setItems(items: AfterItem[]) {
     setPlan({ ...plan, after: { ...plan.after, items: byStart(items) } })
   }
-  const [exporting, setExporting] = useState(false)
-  const [secondsLeft, setSecondsLeft] = useState(3)
-  const [saving, setSaving] = useState(false)
+
+  const [saveOpen, setSaveOpen] = useState(false)
+  const [savePhase, setSavePhase] = useState<SavePhase>("working")
+  const [confirmReady, setConfirmReady] = useState(false)
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [sharing, setSharing] = useState(false)
   const [exportError, setExportError] = useState<string | null>(null)
   const [shareToast, setShareToast] = useState<string | null>(null)
-  const sheetRef = useRef<HTMLDivElement>(null)
-  const imageUrlRef = useRef<string | null>(null)
+  const exportRef = useRef<HTMLDivElement>(null)
   const exportLock = useRef(false)
-
-  useEffect(() => {
-    if (!exporting || secondsLeft <= 0) return
-    const id = window.setTimeout(() => setSecondsLeft((current) => current - 1), 1000)
-    return () => window.clearTimeout(id)
-  }, [exporting, secondsLeft])
+  const iosHint = useMemo(() => isAppleTouchDevice(), [])
 
   useEffect(() => {
     if (!shareToast) return
@@ -96,56 +140,10 @@ export default function Preview() {
   }, [shareToast])
 
   useEffect(() => {
-    if (!exporting || secondsLeft > 0) return
-    const node = sheetRef.current
-    if (!node || exportLock.current) return
-
-    exportLock.current = true
-    setSaving(true)
-    node.classList.add("is-capturing")
-
-    toPng(node, captureOptions)
-      .then((dataUrl) => {
-        const link = document.createElement("a")
-        link.href = dataUrl
-        link.download = `${fileSlug(sheet.title)}.png`
-        link.click()
-        setExporting(false)
-      })
-      .catch(() => {
-        setExportError("이미지를 저장하지 못했습니다. 다시 시도해 주세요.")
-        setExporting(false)
-      })
-      .finally(() => {
-        node.classList.remove("is-capturing")
-        exportLock.current = false
-        setSaving(false)
-      })
-  }, [exporting, secondsLeft, sheet.title])
-
-  useEffect(() => {
-    imageUrlRef.current = null
-    if (!kakaoKey() || editing) return
-    const node = sheetRef.current
-    if (!node) return
-    let cancelled = false
-    const id = window.setTimeout(() => {
-      node.classList.add("is-capturing")
-      void toBlob(node, captureOptions)
-        .then((blob) => (blob ? uploadTimetableImage(blob) : Promise.reject(new Error("empty"))))
-        .then((url) => {
-          if (!cancelled) imageUrlRef.current = url
-        })
-        .catch(() => undefined)
-        .finally(() => {
-          if (!exportLock.current) node.classList.remove("is-capturing")
-        })
-    }, 500)
     return () => {
-      cancelled = true
-      window.clearTimeout(id)
+      if (previewUrl) URL.revokeObjectURL(previewUrl)
     }
-  }, [plan, editing])
+  }, [previewUrl])
 
   function renderSheet(source: EventSource) {
     const close = () => {
@@ -209,95 +207,91 @@ export default function Preview() {
     )
   }
 
-  function askExport() {
-    if (exporting || saving || sharing) return
+  async function captureExport(): Promise<{ blob: Blob; dataUrl: string }> {
+    const node = exportRef.current
+    if (!node) throw new Error("시간표 이미지를 만들지 못했습니다.")
+    node.classList.add("is-capturing")
+    try {
+      const blob = await toBlob(node, captureOptions)
+      if (!blob) throw new Error("시간표 이미지를 만들지 못했습니다.")
+      const dataUrl = await toPng(node, captureOptions)
+      return { blob, dataUrl }
+    } finally {
+      node.classList.remove("is-capturing")
+    }
+  }
+
+  function downloadPng(dataUrl: string) {
+    const link = document.createElement("a")
+    link.href = dataUrl
+    link.download = `${fileSlug(sheet.title)}.png`
+    link.click()
+  }
+
+  async function askExport() {
+    if (saveOpen || sharing || exportLock.current) return
     setExportError(null)
-    setSecondsLeft(3)
-    setExporting(true)
-    void presentInterstitial("save-image")
+    setConfirmReady(false)
+    setSavePhase("working")
+    setSaveOpen(true)
+    exportLock.current = true
+    try {
+      const { blob, dataUrl } = await captureExport()
+      if (previewUrl) URL.revokeObjectURL(previewUrl)
+      const url = URL.createObjectURL(blob)
+      setPreviewUrl(url)
+      if (!iosHint) downloadPng(dataUrl)
+      setSavePhase("done")
+      window.setTimeout(() => setConfirmReady(true), 2500)
+    } catch {
+      setExportError("이미지를 저장하지 못했습니다. 다시 시도해 주세요.")
+      setSavePhase("done")
+      setConfirmReady(true)
+    } finally {
+      exportLock.current = false
+    }
   }
 
-  function cancelExport() {
-    if (saving) return
-    setExporting(false)
-    setSecondsLeft(3)
+  function closeSave() {
+    if (savePhase === "working") return
+    setSaveOpen(false)
+    setConfirmReady(false)
+    setExportError(null)
   }
 
-  function shareKakao() {
-    if (exporting || saving || sharing || exportLock.current) return
+  async function shareNow() {
+    if (saveOpen || sharing || exportLock.current) return
     setExportError(null)
     setShareToast(null)
-    const pageUrl = sharePageUrl()
-
-    if (!kakaoKey()) {
-      const node = sheetRef.current
-      setSharing(true)
-      const finish = (image?: Blob) =>
-        fallbackShare(pageUrl, image)
-          .then((result) => {
-            if (result === "copied") {
-              setShareToast("링크를 복사했어요. 원하는 곳에 붙여 넣어 공유해 주세요.")
-            }
-          })
-          .catch((error: unknown) => {
-            if (error instanceof Error && error.name === "AbortError") return
-            setExportError(shareErrorMessage(error))
-          })
-          .finally(() => {
-            node?.classList.remove("is-capturing")
-            setSharing(false)
-          })
-
-      if (!node) {
-        void finish()
-        return
-      }
-      node.classList.add("is-capturing")
-      void toBlob(node, captureOptions)
-        .then((blob) => finish(blob ?? undefined))
-        .catch(() => finish())
-      return
-    }
-
-    const ready = imageUrlRef.current
-    if (ready && window.Kakao?.isInitialized()) {
-      try {
-        sendTimetableFeed(ready, pageUrl)
-      } catch (error) {
-        setExportError(shareErrorMessage(error))
-      }
-      return
-    }
-
-    const node = sheetRef.current
-    if (!node) return
-    exportLock.current = true
     setSharing(true)
-    node.classList.add("is-capturing")
-    void toBlob(node, captureOptions)
-      .then((blob) => {
-        if (!blob) throw new Error("시간표 이미지를 만들지 못했습니다.")
-        return uploadTimetableImage(blob)
-      })
-      .then((url) => {
-        imageUrlRef.current = url
-        sendTimetableFeed(url, pageUrl)
-      })
-      .catch((error: unknown) => setExportError(shareErrorMessage(error)))
-      .finally(() => {
-        node.classList.remove("is-capturing")
-        exportLock.current = false
-        setSharing(false)
-      })
+    exportLock.current = true
+    try {
+      let image: Blob | undefined
+      try {
+        image = (await captureExport()).blob
+      } catch {
+        image = undefined
+      }
+      const result = await shareTimetable(sharePageUrl(), image)
+      if (result === "copied") {
+        setShareToast("링크를 복사했어요. 원하는 곳에 붙여 넣어 공유해 주세요.")
+      }
+    } catch (error: unknown) {
+      const message = shareErrorMessage(error)
+      if (message) setExportError(message)
+    } finally {
+      exportLock.current = false
+      setSharing(false)
+    }
   }
 
-  const busy = exporting || saving || sharing
+  const busy = saveOpen || sharing
   const editTo = `/create?tab=${tab}`
 
   return (
-    <div className="preview-page">
+    <div className={phone ? "preview-page is-phone" : "preview-page"}>
       <div className="preview-frame">
-        <header className="editor-bar">
+        <header className="editor-bar preview-compact-head">
           <Link className="land-brand" to="/">
             <BrandMark />
           </Link>
@@ -308,18 +302,18 @@ export default function Preview() {
           <h1>이번 주 시간표</h1>
           <p className="preview-tip">칸을 누르면 그 일정을 바로 고칠 수 있어요.</p>
           <div className="title-actions">
-            <button type="button" className="pv-btn is-png" disabled={busy} onClick={askExport}>
+            <button type="button" className="pv-btn is-png" disabled={busy} onClick={() => void askExport()}>
               <DownloadIcon />
               <span>PNG 저장</span>
             </button>
-            <button type="button" className="pv-btn is-kakao" disabled={busy} onClick={shareKakao}>
-              <TalkIcon />
-              <span>{sharing ? "준비 중" : "카톡 공유"}</span>
+            <button type="button" className="pv-btn is-share" disabled={busy} onClick={() => void shareNow()}>
+              <ShareIcon />
+              <span>{sharing ? "준비 중" : "공유"}</span>
             </button>
           </div>
         </div>
 
-        {exportError ? <p className="export-error">{exportError}</p> : null}
+        {exportError && !saveOpen ? <p className="export-error">{exportError}</p> : null}
         {sheet.events.length === 0 ? (
           <p className="preview-note">넣은 일정이 없습니다. 편집하기에서 학교나 방과후를 채워 주세요.</p>
         ) : null}
@@ -327,12 +321,15 @@ export default function Preview() {
         <div className="preview-board">
           <div className="preview-scroll">
             <TimetableSheet
-              sheetRef={sheetRef}
               title={sheet.title}
               startHour={sheet.startHour}
               endHour={sheet.endHour}
               visibleDays={sheet.visibleDays}
               events={sheet.events}
+              compact={phone}
+              pxPerMinute={phone ? pxPerMinute : PX_PER_MINUTE}
+              showLegend={!phone}
+              showTitle={!phone}
               onSelect={(event) => {
                 if (!event.source || busy) return
                 setEditing(event.source)
@@ -340,27 +337,53 @@ export default function Preview() {
             />
           </div>
         </div>
+        {phone ? <SheetLegend /> : null}
+
+        <CoupangAds after={plan.after} />
         <PolicyLinks />
+      </div>
+
+      <div className="export-sheet-host" aria-hidden="true">
+        <TimetableSheet
+          sheetRef={exportRef}
+          title={sheet.title}
+          startHour={sheet.startHour}
+          endHour={sheet.endHour}
+          visibleDays={sheet.visibleDays}
+          events={sheet.events}
+          showLegend
+          showTitle
+        />
       </div>
 
       {editing ? renderSheet(editing) : null}
 
       <div className="preview-dock">
+        <p className="save-nudge">크게 보려면 이미지로 저장하세요</p>
         <Link className="pv-btn is-edit" to={editTo}>
           <EditIcon />
           <span>수정</span>
         </Link>
-        <button type="button" className="pv-btn is-kakao" disabled={busy} onClick={shareKakao}>
-          <TalkIcon />
-          <span>{sharing ? "준비 중" : "카톡 공유"}</span>
+        <button type="button" className="pv-btn is-share" disabled={busy} onClick={() => void shareNow()}>
+          <ShareIcon />
+          <span>{sharing ? "준비 중" : "공유"}</span>
         </button>
-        <button type="button" className="pv-btn is-png" disabled={busy} onClick={askExport}>
+        <button type="button" className="pv-btn is-png" disabled={busy} onClick={() => void askExport()}>
           <DownloadIcon />
           <span>이미지 저장</span>
         </button>
       </div>
 
-      <AdGate open={exporting} secondsLeft={secondsLeft} busy={saving} onCancel={cancelExport} />
+      <SaveModal
+        open={saveOpen}
+        phase={savePhase}
+        previewUrl={previewUrl}
+        iosHint={iosHint}
+        confirmReady={confirmReady}
+        error={exportError}
+        after={plan.after}
+        onConfirm={closeSave}
+      />
       {shareToast ? (
         <p className="share-toast" role="status">
           {shareToast}

@@ -63,12 +63,12 @@ export function parseTimeInput(raw: string): string | null {
   return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`
 }
 
-export function boardHeight(startHour: number, endHour: number): number {
-  return (endHour - startHour) * 60 * PX_PER_MINUTE
+export function boardHeight(startHour: number, endHour: number, pxPerMinute = PX_PER_MINUTE): number {
+  return (endHour - startHour) * 60 * pxPerMinute
 }
 
-export function yAt(time: string, startHour: number): number {
-  return (toMinutes(time) - startHour * 60) * PX_PER_MINUTE
+export function yAt(time: string, startHour: number, pxPerMinute = PX_PER_MINUTE): number {
+  return (toMinutes(time) - startHour * 60) * pxPerMinute
 }
 
 export function eventStartMinutes(event: TimetableEvent): number {
@@ -100,7 +100,7 @@ function rangesOf(events: TimetableEvent[]): RangeEvent[] {
   return events.filter((event): event is RangeEvent => event.type === "range")
 }
 
-function preferredPlacement(point: PointEvent, dayEvents: TimetableEvent[]): LabelPlacement {
+function preferredPlacement(point: PointEvent, dayEvents: TimetableEvent[], pxPerMinute: number): LabelPlacement {
   const time = toMinutes(point.time)
   const ranges = rangesOf(dayEvents)
   const containing = ranges.find((range) => {
@@ -115,10 +115,10 @@ function preferredPlacement(point: PointEvent, dayEvents: TimetableEvent[]): Lab
     const fromStart = time - start
     const fromEnd = end - time
     if (fromStart <= fromEnd && fromStart <= NEAR_MINUTES) {
-      return { shiftY: -(fromStart * PX_PER_MINUTE), align: "start", anchor: "above" }
+      return { shiftY: -(fromStart * pxPerMinute), align: "start", anchor: "above" }
     }
     if (fromEnd <= NEAR_MINUTES) {
-      return { shiftY: fromEnd * PX_PER_MINUTE, align: "start", anchor: "below" }
+      return { shiftY: fromEnd * pxPerMinute, align: "start", anchor: "below" }
     }
     return { shiftY: 0, align: "end", anchor: "above" }
   }
@@ -135,39 +135,44 @@ function preferredPlacement(point: PointEvent, dayEvents: TimetableEvent[]): Lab
   return { shiftY: 0, align: "start", anchor: "above" }
 }
 
-function badgeTop(item: { y: number; shiftY: number; anchor: "above" | "below" }): number {
-  return item.anchor === "above" ? item.y - BADGE_BLOCK + item.shiftY : item.y + item.shiftY
+function badgeTop(
+  item: { y: number; shiftY: number; anchor: "above" | "below" },
+  badgeBlock: number,
+): number {
+  return item.anchor === "above" ? item.y - badgeBlock + item.shiftY : item.y + item.shiftY
 }
 
 export function layoutPointLabels(
   dayEvents: TimetableEvent[],
   startHour: number,
   endHour: number,
+  pxPerMinute = PX_PER_MINUTE,
+  badgeBlock = BADGE_BLOCK,
 ): Map<string, LabelPlacement> {
   const placed = dayEvents
     .filter((event): event is PointEvent => event.type === "point")
     .map((point) => ({
       id: point.id,
-      y: yAt(point.time, startHour),
-      ...preferredPlacement(point, dayEvents),
+      y: yAt(point.time, startHour, pxPerMinute),
+      ...preferredPlacement(point, dayEvents, pxPerMinute),
     }))
-    .sort((a, b) => badgeTop(a) - badgeTop(b))
+    .sort((a, b) => badgeTop(a, badgeBlock) - badgeTop(b, badgeBlock))
 
   for (let index = 1; index < placed.length; index += 1) {
     const previous = placed[index - 1]
     const current = placed[index]
-    const previousBottom = badgeTop(previous) + BADGE_BLOCK
-    const top = badgeTop(current)
+    const previousBottom = badgeTop(previous, badgeBlock) + badgeBlock
+    const top = badgeTop(current, badgeBlock)
     if (top < previousBottom + 4) current.shiftY += previousBottom + 4 - top
   }
 
-  const height = boardHeight(startHour, endHour)
+  const height = boardHeight(startHour, endHour, pxPerMinute)
   const map = new Map<string, LabelPlacement>()
   for (const item of placed) {
     const minTop = 2
-    const maxTop = Math.max(minTop, height - BADGE_BLOCK)
-    const top = Math.min(maxTop, Math.max(minTop, badgeTop(item)))
-    const shiftY = item.anchor === "above" ? top - (item.y - BADGE_BLOCK) : top - item.y
+    const maxTop = Math.max(minTop, height - badgeBlock)
+    const top = Math.min(maxTop, Math.max(minTop, badgeTop(item, badgeBlock)))
+    const shiftY = item.anchor === "above" ? top - (item.y - badgeBlock) : top - item.y
     map.set(item.id, { shiftY, align: item.align, anchor: item.anchor })
   }
   return map
