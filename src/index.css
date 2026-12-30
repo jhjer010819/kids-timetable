@@ -2178,18 +2178,45 @@ button {
 .sheet-watermark {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   margin-top: 8px;
   padding: 6px 2px 2px;
-  color: #94a3b8;
-  font-size: 10px;
-  line-height: 1.2;
+  color: #475569;
+  font-size: 11px;
+  line-height: 1.25;
+}
+
+.sheet-watermark-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.sheet-watermark-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .sheet-watermark strong {
-  color: #64748b;
+  color: #334155;
   font-weight: 800;
+  white-space: nowrap;
+}
+
+.sheet-watermark-row span {
+  white-space: nowrap;
+}
+
+.sheet-watermark-search {
+  margin: 2px 0 0;
+  color: #475569;
+  font-size: 10px;
+}
+
+.sheet-qr {
+  flex: none;
+  display: block;
 }
 
 .preview-legend {
@@ -2321,9 +2348,17 @@ button {
   text-align: left;
 }
 
+.save-copy,
 .save-confirm {
   width: 100%;
-  margin-top: 28px;
+}
+
+.save-copy {
+  margin-top: 20px;
+}
+
+.save-confirm {
+  margin-top: 10px;
 }
 
 .ad-progress.is-busy span {
@@ -2444,6 +2479,21 @@ button {
     margin-top: 4px;
     padding-top: 4px;
     font-size: 9px;
+  }
+
+  .preview-page.is-phone .sheet.is-compact .sheet-watermark-search {
+    font-size: 8px;
+  }
+
+  .preview-page.is-phone .land-brand {
+    font-size: 15px;
+    min-width: 0;
+  }
+
+  .preview-page.is-phone .land-brand span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .preview-page.is-phone .coupang-block {

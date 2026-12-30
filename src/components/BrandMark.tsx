@@ -1,4 +1,4 @@
-import { SITE_NAME } from "../brand"
+import { SITE_BRAND } from "../brand"
 
 export function BrandMark() {
   return (
@@ -11,7 +11,7 @@ export function BrandMark() {
           <path d="M3 10h18" />
         </svg>
       </span>
-      <span>{SITE_NAME}</span>
+      <span>{SITE_BRAND}</span>
     </>
   )
 }

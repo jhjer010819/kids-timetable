@@ -124,7 +124,7 @@ export default function Landing() {
       <main className="land-hero">
         <p className="land-badge">
           <Icon name="sparkles" />
-          <span>초등 학부모 전용 스케줄러</span>
+          <span>마이멜로 초등 시간표</span>
         </p>
         <h1>
           복잡한 학원·셔틀 일정,

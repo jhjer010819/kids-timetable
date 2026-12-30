@@ -10,7 +10,7 @@ import { SheetLegend, TimetableSheet } from "./components/TimetableSheet"
 import { AfterSheet, ArrivalSheet, SlotSheet } from "./components/ItemSheets"
 import { byStart, duplicateSlot, toSheetModel, type AfterItem, type SchoolSlot } from "./plan"
 import { loadPlan, savePlan } from "./planStorage"
-import { shareErrorMessage, sharePageUrl, shareTimetable } from "./share"
+import { copyShareText, shareErrorMessage, shareTimetable } from "./share"
 import { PX_PER_MINUTE } from "./time"
 import type { EventSource } from "./types"
 
@@ -81,7 +81,7 @@ function useCompactScale(enabled: boolean, startHour: number, endHour: number): 
       const header = document.querySelector(".preview-compact-head")?.getBoundingClientRect()
       const dock = document.querySelector(".preview-dock")?.getBoundingClientRect()
       const legend = document.querySelector(".preview-legend")?.getBoundingClientRect().height ?? 28
-      const sheetChrome = 78
+      const sheetChrome = 96
       const top = (header?.bottom ?? 44) + 6
       const bottom = (dock?.top ?? window.innerHeight - 88) - 8
       const available = Math.max(200, bottom - top - legend - sheetChrome)
@@ -131,6 +131,7 @@ export default function Preview() {
   const [shareToast, setShareToast] = useState<string | null>(null)
   const exportRef = useRef<HTMLDivElement>(null)
   const exportLock = useRef(false)
+  const shareBlobRef = useRef<Blob | null>(null)
   const iosHint = useMemo(() => isAppleTouchDevice(), [])
 
   useEffect(() => {
@@ -228,6 +229,18 @@ export default function Preview() {
     link.click()
   }
 
+  useEffect(() => {
+    shareBlobRef.current = null
+    const id = window.setTimeout(() => {
+      void captureExport()
+        .then(({ blob }) => {
+          shareBlobRef.current = blob
+        })
+        .catch(() => undefined)
+    }, 400)
+    return () => window.clearTimeout(id)
+  }, [plan, sheet.title])
+
   async function askExport() {
     if (saveOpen || sharing || exportLock.current) return
     setExportError(null)
@@ -237,6 +250,7 @@ export default function Preview() {
     exportLock.current = true
     try {
       const { blob, dataUrl } = await captureExport()
+      shareBlobRef.current = blob
       if (previewUrl) URL.revokeObjectURL(previewUrl)
       const url = URL.createObjectURL(blob)
       setPreviewUrl(url)
@@ -266,13 +280,16 @@ export default function Preview() {
     setSharing(true)
     exportLock.current = true
     try {
-      let image: Blob | undefined
-      try {
-        image = (await captureExport()).blob
-      } catch {
-        image = undefined
+      let image = shareBlobRef.current ?? undefined
+      if (!image) {
+        try {
+          image = (await captureExport()).blob
+          shareBlobRef.current = image
+        } catch {
+          image = undefined
+        }
       }
-      const result = await shareTimetable(sharePageUrl(), image)
+      const result = await shareTimetable(image)
       if (result === "copied") {
         setShareToast("링크를 복사했어요. 원하는 곳에 붙여 넣어 공유해 주세요.")
       }
@@ -353,6 +370,7 @@ export default function Preview() {
           events={sheet.events}
           showLegend
           showTitle
+          showQr
         />
       </div>
 
@@ -383,6 +401,11 @@ export default function Preview() {
         error={exportError}
         after={plan.after}
         onConfirm={closeSave}
+        onCopyLink={() => {
+          void copyShareText()
+            .then(() => setShareToast("링크를 복사했어요. 원하는 곳에 붙여 넣어 공유해 주세요."))
+            .catch(() => setExportError("링크를 복사하지 못했어요. 주소창의 링크를 복사해 공유해 주세요."))
+        }}
       />
       {shareToast ? (
         <p className="share-toast" role="status">
