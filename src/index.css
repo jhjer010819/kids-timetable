@@ -2485,17 +2485,6 @@ button {
     font-size: 8px;
   }
 
-  .preview-page.is-phone .land-brand {
-    font-size: 15px;
-    min-width: 0;
-  }
-
-  .preview-page.is-phone .land-brand span:last-child {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
   .preview-page.is-phone .coupang-block {
     margin-top: 24px;
     padding-bottom: 16px;
