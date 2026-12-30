@@ -1,5 +1,6 @@
 import { useMemo, type CSSProperties, type KeyboardEvent, type RefObject } from "react"
-import { SITE_HOST, SITE_NAME } from "../brand"
+import { SITE_BRAND, SITE_HOST, WATERMARK_SEARCH } from "../brand"
+import { ShareQr } from "./ShareQr"
 import {
   boardHeight,
   eventIntersectsBoard,
@@ -43,6 +44,7 @@ type TimetableSheetProps = {
   pxPerMinute?: number
   showLegend?: boolean
   showTitle?: boolean
+  showQr?: boolean
 }
 
 export function TimetableSheet({
@@ -58,6 +60,7 @@ export function TimetableSheet({
   pxPerMinute = PX_PER_MINUTE,
   showLegend = true,
   showTitle = true,
+  showQr = false,
 }: TimetableSheetProps) {
   const tapProps = (event: TimetableEvent) =>
     onSelect && event.source
@@ -281,9 +284,15 @@ export function TimetableSheet({
         </footer>
       ) : null}
 
-      <div className="sheet-watermark">
-        <strong>{SITE_NAME}</strong>
-        <span>{SITE_HOST}</span>
+      <div className={showQr ? "sheet-watermark has-qr" : "sheet-watermark"}>
+        {showQr ? <ShareQr size={compact ? 44 : 56} /> : null}
+        <div className="sheet-watermark-copy">
+          <div className="sheet-watermark-row">
+            <strong>{SITE_BRAND}</strong>
+            <span>{SITE_HOST}</span>
+          </div>
+          <p className="sheet-watermark-search">{WATERMARK_SEARCH}</p>
+        </div>
       </div>
     </div>
   )

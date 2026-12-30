@@ -12,9 +12,10 @@ type SaveModalProps = {
   error: string | null
   after: AfterPlan
   onConfirm: () => void
+  onCopyLink: () => void
 }
 
-export function SaveModal({ open, phase, previewUrl, iosHint, confirmReady, error, after, onConfirm }: SaveModalProps) {
+export function SaveModal({ open, phase, previewUrl, iosHint, confirmReady, error, after, onConfirm, onCopyLink }: SaveModalProps) {
   if (!open) return null
 
   return (
@@ -43,6 +44,9 @@ export function SaveModal({ open, phase, previewUrl, iosHint, confirmReady, erro
               <p className="ad-copy">시간표 이미지가 저장되었습니다.</p>
             )}
             <CoupangAds after={after} compact />
+            <button type="button" className="btn-ghost save-copy" onClick={onCopyLink}>
+              링크 복사
+            </button>
             <button type="button" className="btn-primary save-confirm" onClick={onConfirm} disabled={!confirmReady}>
               확인
             </button>
