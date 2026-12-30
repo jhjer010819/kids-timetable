@@ -1,3 +1,5 @@
+import { SITE_NAME } from "../brand"
+
 export function BrandMark() {
   return (
     <>
@@ -9,7 +11,7 @@ export function BrandMark() {
           <path d="M3 10h18" />
         </svg>
       </span>
-      <span>초등 시간표</span>
+      <span>{SITE_NAME}</span>
     </>
   )
 }

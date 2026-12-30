@@ -33,6 +33,17 @@ jobs:
       - name: Test
         run: npm test
 
+      - name: Refresh Coupang feed when keys exist
+        env:
+          COUPANG_ACCESS_KEY: ${{ secrets.COUPANG_ACCESS_KEY }}
+          COUPANG_SECRET_KEY: ${{ secrets.COUPANG_SECRET_KEY }}
+        run: |
+          if [ -n "$COUPANG_ACCESS_KEY" ] && [ -n "$COUPANG_SECRET_KEY" ]; then
+            python3 scripts/build_timetable_feed.py
+          else
+            echo "쿠팡 키가 없어 기존 피드를 그대로 씁니다."
+          fi
+
       - name: Build
         run: npm run build
 

@@ -1,5 +1,5 @@
 import { useMemo, type CSSProperties, type KeyboardEvent, type RefObject } from "react"
-import { BrandMark } from "./BrandMark"
+import { SITE_HOST, SITE_NAME } from "../brand"
 import {
   boardHeight,
   eventIntersectsBoard,
@@ -30,7 +30,7 @@ function paintCard(hex: string): CSSProperties {
 }
 
 type TimetableSheetProps = {
-  sheetRef: RefObject<HTMLDivElement | null>
+  sheetRef?: RefObject<HTMLDivElement | null>
   title: string
   startHour: number
   endHour: number
@@ -39,6 +39,10 @@ type TimetableSheetProps = {
   onDelete?: (id: string) => void
   /** Called when a block or badge is tapped; makes them tappable on screen. */
   onSelect?: (event: TimetableEvent) => void
+  compact?: boolean
+  pxPerMinute?: number
+  showLegend?: boolean
+  showTitle?: boolean
 }
 
 export function TimetableSheet({
@@ -50,6 +54,10 @@ export function TimetableSheet({
   events,
   onDelete,
   onSelect,
+  compact = false,
+  pxPerMinute = PX_PER_MINUTE,
+  showLegend = true,
+  showTitle = true,
 }: TimetableSheetProps) {
   const tapProps = (event: TimetableEvent) =>
     onSelect && event.source
@@ -65,7 +73,8 @@ export function TimetableSheet({
           },
         }
       : {}
-  const height = boardHeight(startHour, endHour)
+  const height = boardHeight(startHour, endHour, pxPerMinute)
+  const badgeBlock = compact ? 28 : 52
   const hours = useMemo(() => {
     const list: number[] = []
     for (let hour = startHour; hour <= endHour; hour += 1) list.push(hour)
@@ -81,12 +90,21 @@ export function TimetableSheet({
     return map
   }, [events, startHour, endHour, visibleDays])
 
+  const timeCol = compact ? 28 : 64
+  const dayMin = compact ? 0 : 150
+
   return (
-    <div className="sheet" ref={sheetRef} style={{ minWidth: 96 + visibleDays.length * 150 }}>
+    <div
+      className={compact ? "sheet is-compact" : "sheet"}
+      ref={sheetRef}
+      style={compact ? undefined : { minWidth: 96 + visibleDays.length * 150, width: 96 + visibleDays.length * 150 }}
+    >
       <header className="sheet-head">
-        <h2>{title}</h2>
+        {showTitle ? <h2>{title}</h2> : null}
         <p className="sheet-meta">
-          {String(startHour).padStart(2, "0")}:00 – {String(endHour).padStart(2, "0")}:00
+          {compact
+            ? `${startHour}시 – ${endHour}시`
+            : `${String(startHour).padStart(2, "0")}:00 – ${String(endHour).padStart(2, "0")}:00`}
         </p>
       </header>
 
@@ -94,15 +112,15 @@ export function TimetableSheet({
         className="grid"
         style={{
           ["--board-h" as string]: `${height}px`,
-          gridTemplateColumns: `64px repeat(${visibleDays.length}, minmax(150px, 1fr))`,
+          gridTemplateColumns: `${timeCol}px repeat(${visibleDays.length}, minmax(${dayMin}px, 1fr))`,
         }}
       >
         <div className="time-col">
           <div className="time-spacer" />
           <div className="time-body" style={{ height }}>
             {hours.map((hour) => (
-              <span key={hour} className="time-label" style={{ top: (hour - startHour) * 60 * PX_PER_MINUTE }}>
-                {String(hour).padStart(2, "0")}:00
+              <span key={hour} className="time-label" style={{ top: (hour - startHour) * 60 * pxPerMinute }}>
+                {compact ? `${hour}시` : `${String(hour).padStart(2, "0")}:00`}
               </span>
             ))}
           </div>
@@ -110,7 +128,7 @@ export function TimetableSheet({
 
         {visibleDays.map((day) => {
           const dayEvents = byDay.get(day) ?? []
-          const pointLabels = layoutPointLabels(dayEvents, startHour, endHour)
+          const pointLabels = layoutPointLabels(dayEvents, startHour, endHour, pxPerMinute, badgeBlock)
           const lanes = layoutRanges(dayEvents.filter((event) => event.type === "range"))
           const weekend = day === "Sat" || day === "Sun"
           return (
@@ -121,25 +139,25 @@ export function TimetableSheet({
                   <span
                     key={hour}
                     className="hour-line"
-                    style={{ top: (hour - startHour) * 60 * PX_PER_MINUTE }}
+                    style={{ top: (hour - startHour) * 60 * pxPerMinute }}
                   />
                 ))}
                 {hours.slice(0, -1).map((hour) => (
                   <span
                     key={`${hour}-half`}
                     className="half-line"
-                    style={{ top: ((hour - startHour) * 60 + 30) * PX_PER_MINUTE }}
+                    style={{ top: ((hour - startHour) * 60 + 30) * pxPerMinute }}
                   />
                 ))}
 
                 {dayEvents
                   .filter((event) => event.type === "range")
                   .map((event) => {
-                    const top = Math.max(0, yAt(event.startTime, startHour))
-                    const bottom = Math.min(height, yAt(event.endTime, startHour))
+                    const top = Math.max(0, yAt(event.startTime, startHour, pxPerMinute))
+                    const bottom = Math.min(height, yAt(event.endTime, startHour, pxPerMinute))
                     const blockHeight = bottom - top
                     if (blockHeight < 1) return null
-                    const compact = blockHeight < 46
+                    const tight = !compact && blockHeight < 46
                     const tone = paintCard(event.color)
                     const { lane, lanes: laneCount } = lanes.get(event.id) ?? { lane: 0, lanes: 1 }
                     const split: CSSProperties =
@@ -155,7 +173,7 @@ export function TimetableSheet({
                         key={event.id}
                         {...tapProps(event)}
                         className={[
-                          compact ? "range-card is-compact" : "range-card",
+                          tight ? "range-card is-compact" : "range-card",
                           laneCount > 1 ? "is-split" : "",
                           onSelect && event.source ? "is-tappable" : "",
                         ]
@@ -175,11 +193,12 @@ export function TimetableSheet({
                           </button>
                         ) : null}
                         <p className="range-title">{event.title}</p>
-                        {compact ? null : (
-                          <p className="range-time">
-                            {event.startTime}–<wbr />{event.endTime}
-                          </p>
-                        )}
+                        <p className="range-time">
+                          {event.startTime}
+                          {compact ? "~" : "–"}
+                          <wbr />
+                          {event.endTime}
+                        </p>
                       </article>
                     )
                   })}
@@ -192,11 +211,12 @@ export function TimetableSheet({
                       align: "start" as const,
                       anchor: "above" as const,
                     }
+                    const y = yAt(event.time, startHour, pxPerMinute)
                     return (
                       <div
                         key={event.id}
                         className="point"
-                        style={{ top: yAt(event.time, startHour), zIndex: 20 + Math.round(yAt(event.time, startHour)) }}
+                        style={{ top: y, zIndex: 20 + Math.round(y) }}
                       >
                         <span className="point-line" style={{ background: event.color }} />
                         <span className="point-pin" style={{ background: event.color }} />
@@ -242,25 +262,48 @@ export function TimetableSheet({
         })}
       </div>
 
-      <footer className="sheet-foot">
-        <div className="sheet-legend">
-          <span className="legend">
-            <i className="swatch-school" /> 학교 수업
-          </span>
-          <span className="legend">
-            <i className="swatch-lunch" /> 점심시간
-          </span>
-          <span className="legend">
-            <i className="swatch-after" /> 방과후/학원
-          </span>
-          <span className="legend">
-            <i className="swatch-pin" /> 핀 일정 (등교·셔틀·픽드랍)
-          </span>
-        </div>
-        <div className="sheet-brand">
-          <BrandMark />
-        </div>
-      </footer>
+      {showLegend ? (
+        <footer className="sheet-foot">
+          <div className="sheet-legend">
+            <span className="legend">
+              <i className="swatch-school" /> 학교 수업
+            </span>
+            <span className="legend">
+              <i className="swatch-lunch" /> 점심시간
+            </span>
+            <span className="legend">
+              <i className="swatch-after" /> 방과후/학원
+            </span>
+            <span className="legend">
+              <i className="swatch-pin" /> 핀 일정 (등교·셔틀·픽드랍)
+            </span>
+          </div>
+        </footer>
+      ) : null}
+
+      <div className="sheet-watermark">
+        <strong>{SITE_NAME}</strong>
+        <span>{SITE_HOST}</span>
+      </div>
+    </div>
+  )
+}
+
+export function SheetLegend() {
+  return (
+    <div className="sheet-legend preview-legend">
+      <span className="legend">
+        <i className="swatch-school" /> 학교 수업
+      </span>
+      <span className="legend">
+        <i className="swatch-lunch" /> 점심시간
+      </span>
+      <span className="legend">
+        <i className="swatch-after" /> 방과후/학원
+      </span>
+      <span className="legend">
+        <i className="swatch-pin" /> 핀 일정 (등교·셔틀·픽드랍)
+      </span>
     </div>
   )
 }
