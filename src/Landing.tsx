@@ -182,7 +182,7 @@ export default function Landing() {
       <RelatedFooter inset />
 
       <PolicyLinks />
-      <footer className="land-foot">© 2026 {SITE_NAME} · {SITE_OPERATOR}</footer>
+      <footer className="land-foot">{SITE_NAME} · {SITE_OPERATOR}</footer>
     </div>
   )
 }
