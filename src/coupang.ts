@@ -107,12 +107,29 @@ export function loadCoupangFeed(): Promise<CoupangFeed | null> {
   return loading
 }
 
+function productId(url: string): string | null {
+  try {
+    const parsed = new URL(url)
+    return parsed.searchParams.get("pageKey") || parsed.searchParams.get("productId")
+  } catch {
+    return null
+  }
+}
+
 function uniqueProducts(items: CoupangProduct[], limit: number): CoupangProduct[] {
-  const seen = new Set<string>()
+  const seenUrl = new Set<string>()
+  const seenId = new Set<string>()
+  const seenName = new Set<string>()
+  const seenImage = new Set<string>()
   const picked: CoupangProduct[] = []
   for (const item of items) {
-    if (seen.has(item.url)) continue
-    seen.add(item.url)
+    const id = productId(item.url)
+    const name = item.name.trim().toLowerCase()
+    if (seenUrl.has(item.url) || (id && seenId.has(id)) || seenName.has(name) || seenImage.has(item.image)) continue
+    seenUrl.add(item.url)
+    if (id) seenId.add(id)
+    seenName.add(name)
+    seenImage.add(item.image)
     picked.push(item)
     if (picked.length >= limit) break
   }

@@ -10,6 +10,7 @@ import {
   activeDays,
   afterColor,
   isValidRange,
+  rangeProblem,
   type AfterItem,
   type SchoolSlot,
 } from "../plan"
@@ -44,7 +45,7 @@ function CopiedNote({ copied }: { copied?: boolean }) {
   )
 }
 
-function SheetFooter({ onDelete, onDuplicate, onClose }: SheetActions) {
+function SheetFooter({ onDelete, onDuplicate, onClose, doneDisabled = false }: SheetActions & { doneDisabled?: boolean }) {
   return (
     <>
       <button
@@ -59,7 +60,7 @@ function SheetFooter({ onDelete, onDuplicate, onClose }: SheetActions) {
       <button type="button" className="sheet-btn" onClick={onDuplicate}>
         복사해서 하나 더
       </button>
-      <button type="button" className="sheet-btn is-done" onClick={onClose}>
+      <button type="button" className="sheet-btn is-done" onClick={onClose} disabled={doneDisabled}>
         완료
       </button>
     </>
@@ -73,9 +74,14 @@ type AfterSheetProps = SheetActions & {
 
 export function AfterSheet({ item, onChange, ...actions }: AfterSheetProps) {
   const pickup = item.category === "픽업"
-  const invalid = !pickup && !isValidRange(item.startTime, item.endTime)
+  const problem = pickup ? null : rangeProblem(item.startTime, item.endTime)
   return (
-    <Sheet label="방과후 일정 편집" onClose={actions.onClose} footer={<SheetFooter {...actions} />}>
+    <Sheet
+      label="방과후 일정 편집"
+      onClose={actions.onClose}
+      closeDisabled={Boolean(problem)}
+      footer={<SheetFooter {...actions} doneDisabled={Boolean(problem)} />}
+    >
       <div className="sheet-title-row">
         <span className="sheet-dot" style={{ background: afterColor(item.category) }} aria-hidden="true" />
         <input
@@ -131,10 +137,11 @@ export function AfterSheet({ item, onChange, ...actions }: AfterSheetProps) {
         {pickup ? null : (
           <DurationChips
             minutes={toMinutes(item.endTime) - toMinutes(item.startTime)}
+            startTime={item.startTime}
             onPick={(length) => onChange({ endTime: addMinutes(item.startTime, length) })}
           />
         )}
-        {invalid ? <p className="form-error">종료 시각은 시작보다 늦어야 합니다.</p> : null}
+        {problem ? <p className="form-error">{problem} 시간을 고친 뒤에 완료할 수 있어요.</p> : null}
       </SheetRow>
 
       <SheetRow icon="📅" label="요일">
@@ -152,9 +159,14 @@ type SlotSheetProps = SheetActions & {
 }
 
 export function SlotSheet({ slot, onChange, ...actions }: SlotSheetProps) {
-  const invalid = !isValidRange(slot.startTime, slot.endTime)
+  const problem = rangeProblem(slot.startTime, slot.endTime)
   return (
-    <Sheet label="학교 일정 편집" onClose={actions.onClose} footer={<SheetFooter {...actions} />}>
+    <Sheet
+      label="학교 일정 편집"
+      onClose={actions.onClose}
+      closeDisabled={Boolean(problem)}
+      footer={<SheetFooter {...actions} doneDisabled={Boolean(problem)} />}
+    >
       <div className="sheet-title-row">
         <span className="sheet-dot" style={{ background: SLOT_TONE[slot.kind].block }} aria-hidden="true" />
         <input
@@ -184,9 +196,10 @@ export function SlotSheet({ slot, onChange, ...actions }: SlotSheetProps) {
         </span>
         <DurationChips
           minutes={toMinutes(slot.endTime) - toMinutes(slot.startTime)}
+          startTime={slot.startTime}
           onPick={(length) => onChange({ endTime: addMinutes(slot.startTime, length) })}
         />
-        {invalid ? <p className="form-error">종료 시각은 시작보다 늦어야 합니다.</p> : null}
+        {problem ? <p className="form-error">{problem} 시간을 고친 뒤에 완료할 수 있어요.</p> : null}
       </SheetRow>
 
       <SheetRow icon="📅" label="요일">

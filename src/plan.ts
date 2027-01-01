@@ -1,5 +1,5 @@
-import { addMinutes, BADGE_MINUTES, toMinutes } from "./time"
-import { DAYS, WEEKDAYS, orderedDays, type DayId, type TimetableEvent } from "./types"
+import { addMinutes, BADGE_MINUTES, toMinutes } from "./time.ts"
+import { DAYS, WEEKDAYS, orderedDays, type DayId, type TimetableEvent } from "./types.ts"
 
 export type SlotKind = "period" | "break" | "lunch"
 
@@ -284,6 +284,54 @@ export function moveItem<T>(items: T[], index: number, direction: -1 | 1): T[] {
 
 export function isValidRange(startTime: string, endTime: string): boolean {
   return toMinutes(endTime) > toMinutes(startTime)
+}
+
+export function rangeProblem(startTime: string, endTime: string): string | null {
+  if (isValidRange(startTime, endTime)) return null
+  return "종료 시각은 시작보다 늦어야 합니다. 자정을 넘기는 일정은 넣을 수 없어요."
+}
+
+export function durationCrossesMidnight(startTime: string, minutes: number): boolean {
+  return toMinutes(startTime) + minutes > 23 * 60 + 59
+}
+
+export type InvalidPlanItem = {
+  tab: "school" | "after"
+  id: string
+  label: string
+}
+
+/** Saved rows the timetable cannot draw, so the preview can point at them. */
+export function invalidPlanItems(plan: EditorPlan): InvalidPlanItem[] {
+  const items: InvalidPlanItem[] = []
+  if (!plan.school.skipped) {
+    for (const slot of plan.school.slots) {
+      if (!isValidRange(slot.startTime, slot.endTime)) {
+        items.push({ tab: "school", id: slot.id, label: slot.label.trim() || "교시" })
+      }
+    }
+  }
+  if (!plan.after.skipped) {
+    for (const item of plan.after.items) {
+      if (item.category === "픽업") continue
+      if (!isValidRange(item.startTime, item.endTime)) {
+        items.push({ tab: "after", id: item.id, label: item.name.trim() || AFTER_LABEL[item.category] })
+      }
+    }
+  }
+  return items
+}
+
+export function planHasSample(plan: EditorPlan): boolean {
+  return plan.school.slots.some((slot) => slot.sample) || plan.after.items.some((item) => item.sample)
+}
+
+/** Drop only the starter rows. A returning parent's own items stay. */
+export function withoutSampleItems(plan: EditorPlan): EditorPlan {
+  return {
+    school: { ...plan.school, slots: plan.school.slots.filter((slot) => !slot.sample) },
+    after: { ...plan.after, items: plan.after.items.filter((item) => !item.sample) },
+  }
 }
 
 export type SheetModel = {

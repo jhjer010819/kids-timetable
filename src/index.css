@@ -2302,13 +2302,29 @@ button {
 }
 
 .save-card {
+  display: flex;
+  flex-direction: column;
   width: min(420px, 100%);
-  max-height: min(88dvh, 760px);
-  overflow: auto;
+  max-height: min(88dvh, calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  overflow: hidden;
   background: #fff;
   border-radius: 20px;
-  padding: 22px 18px 18px;
+  padding: 22px 18px 0;
   text-align: center;
+}
+
+.save-card-body {
+  min-height: 0;
+  overflow: auto;
+  padding-bottom: 8px;
+}
+
+.save-card-foot {
+  flex: none;
+  position: sticky;
+  bottom: 0;
+  padding: 12px 0 calc(14px + env(safe-area-inset-bottom));
+  background: #fff;
 }
 
 .save-card h2 {
@@ -2358,7 +2374,7 @@ button {
 }
 
 .save-copy {
-  margin-top: 20px;
+  margin-top: 0;
 }
 
 .save-confirm {
@@ -3123,7 +3139,7 @@ a.btn-ghost {
 
 /* ---- Leave room for the fixed bottom button ---- */
 .editor-frame {
-  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  padding-bottom: calc(132px + env(safe-area-inset-bottom));
 }
 
 /* ---- Landing: use cases and how-to ---- */
@@ -3268,7 +3284,7 @@ a.btn-ghost {
 .item-sheet {
   width: 100%;
   max-width: 560px;
-  max-height: 88dvh;
+  max-height: min(88dvh, calc(100dvh - env(safe-area-inset-top) - 8px));
   display: flex;
   flex-direction: column;
   background: #fff;
@@ -3290,9 +3306,71 @@ a.btn-ghost {
 }
 .item-sheet-foot {
   display: flex;
+  flex: none;
   gap: 8px;
   padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
   border-top: 1px solid #f1f4f8;
+  background: #fff;
+}
+
+.sheet-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.duration-chip:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+body.is-overlay-open .editor-preview-dock,
+body.is-overlay-open .preview-dock {
+  display: none;
+}
+
+.sample-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid #fde68a;
+  border-radius: 12px;
+  background: #fffbeb;
+}
+
+.sample-banner p {
+  margin: 0;
+  color: #78350f;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.preview-warn {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  background: #fff1f2;
+  color: #9f1239;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.preview-warn-fix {
+  border: 0;
+  background: transparent;
+  color: #9f1239;
+  font: inherit;
+  text-decoration: underline;
+  padding: 0;
+}
+
+.sheet.is-fit {
+  width: 100%;
+  min-width: 0;
 }
 .sheet-title-row {
   display: flex;
@@ -3380,9 +3458,14 @@ a.btn-ghost {
   padding: 8px 6px;
 }
 .sheet-row .duration-chips {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   overflow-x: auto;
   scrollbar-width: none;
+  margin: 0;
+}
+
+.sheet-row .duration-chips .form-error {
+  flex: 1 0 100%;
   margin: 0;
 }
 .sheet-row .duration-chips::-webkit-scrollbar {
