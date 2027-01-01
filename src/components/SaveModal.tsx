@@ -44,8 +44,8 @@ export function SaveModal({ open, phase, previewUrl, iosHint, confirmReady, erro
               <p className="ad-copy">시간표 이미지가 저장되었습니다.</p>
             )}
             <CoupangAds after={after} compact />
-            <button type="button" className="btn-ghost save-copy" onClick={onCopyLink}>
-              링크 복사
+            <button type="button" className="btn-ghost save-copy" onClick={onCopyLink} aria-label="사이트 URL 공유하기">
+              사이트 URL 공유하기
             </button>
             <button type="button" className="btn-primary save-confirm" onClick={onConfirm} disabled={!confirmReady}>
               확인
