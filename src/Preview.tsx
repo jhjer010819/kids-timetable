@@ -335,28 +335,33 @@ export default function Preview() {
           <p className="preview-note">넣은 일정이 없습니다. 편집하기에서 학교나 방과후를 채워 주세요.</p>
         ) : null}
 
-        <div className="preview-board">
-          <div className="preview-scroll">
-            <TimetableSheet
-              title={sheet.title}
-              startHour={sheet.startHour}
-              endHour={sheet.endHour}
-              visibleDays={sheet.visibleDays}
-              events={sheet.events}
-              compact={phone}
-              pxPerMinute={phone ? pxPerMinute : PX_PER_MINUTE}
-              showLegend={!phone}
-              showTitle={!phone}
-              onSelect={(event) => {
-                if (!event.source || busy) return
-                setEditing(event.source)
-              }}
-            />
+        <div className="preview-layout">
+          <div className="preview-main">
+            <div className="preview-board">
+              <div className="preview-scroll">
+                <TimetableSheet
+                  title={sheet.title}
+                  startHour={sheet.startHour}
+                  endHour={sheet.endHour}
+                  visibleDays={sheet.visibleDays}
+                  events={sheet.events}
+                  compact={phone}
+                  pxPerMinute={phone ? pxPerMinute : PX_PER_MINUTE}
+                  showLegend={!phone}
+                  showTitle={!phone}
+                  onSelect={(event) => {
+                    if (!event.source || busy) return
+                    setEditing(event.source)
+                  }}
+                />
+              </div>
+            </div>
+            {phone ? <SheetLegend /> : null}
           </div>
+          <aside className="preview-side">
+            <CoupangAds after={plan.after} />
+          </aside>
         </div>
-        {phone ? <SheetLegend /> : null}
-
-        <CoupangAds after={plan.after} />
         <PolicyLinks />
       </div>
 

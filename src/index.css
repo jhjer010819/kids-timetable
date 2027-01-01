@@ -2586,6 +2586,33 @@ button {
   }
 }
 
+@media (min-width: 1024px) {
+  .preview-frame {
+    width: min(78rem, 100%);
+  }
+
+  .preview-layout:has(.coupang-block) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 272px;
+    gap: 28px;
+    align-items: start;
+  }
+
+  .preview-side:has(.coupang-block) {
+    position: sticky;
+    top: 16px;
+  }
+
+  .preview-side .coupang-block {
+    margin: 0;
+    padding: 4px 0 0;
+  }
+
+  .preview-side .coupang-card {
+    align-items: flex-start;
+  }
+}
+
 a.btn-primary,
 a.btn-ghost {
   display: inline-flex;
