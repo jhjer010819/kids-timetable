@@ -5,27 +5,27 @@ import type { AfterPlan } from "../plan"
 type CoupangAdsProps = {
   after: AfterPlan
   compact?: boolean
+  limit?: number
 }
 
-export function CoupangAds({ after, compact = false }: CoupangAdsProps) {
+export function CoupangAds({ after, compact = false, limit = 3 }: CoupangAdsProps) {
   const [pick, setPick] = useState<CoupangPick | null>(null)
 
   useEffect(() => {
     let cancelled = false
     void loadCoupangFeed().then((feed) => {
-      if (!cancelled) setPick(pickCoupangProducts(after, feed, 3))
+      if (!cancelled) setPick(pickCoupangProducts(after, feed, limit))
     })
     return () => {
       cancelled = true
     }
-  }, [after])
+  }, [after, limit])
 
   if (!pick) return null
 
   return (
     <section className={compact ? "coupang-block is-compact" : "coupang-block"} aria-label="쿠팡 파트너스 광고">
       <p className="coupang-kicker">광고</p>
-      <p className="coupang-disclosure">{pick.disclosure || COUPANG_DISCLOSURE}</p>
       {pick.products.length > 0 ? (
         <ul className="coupang-list">
           {pick.products.map((product) => (
@@ -66,6 +66,7 @@ export function CoupangAds({ after, compact = false }: CoupangAdsProps) {
           ))}
         </ul>
       )}
+      <p className="coupang-disclosure">{pick.disclosure || COUPANG_DISCLOSURE}</p>
     </section>
   )
 }

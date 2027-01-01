@@ -73,6 +73,17 @@ function usePhoneLayout(): boolean {
   return phone
 }
 
+function useWideLayout(): boolean {
+  const [wide, setWide] = useState(() => window.matchMedia("(min-width: 1024px)").matches)
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 1024px)")
+    const update = () => setWide(media.matches)
+    media.addEventListener("change", update)
+    return () => media.removeEventListener("change", update)
+  }, [])
+  return wide
+}
+
 function useCompactScale(enabled: boolean, startHour: number, endHour: number): number {
   const [scale, setScale] = useState(PX_PER_MINUTE)
   useEffect(() => {
@@ -109,6 +120,7 @@ export default function Preview() {
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const sheet = toSheetModel(plan)
   const phone = usePhoneLayout()
+  const wide = useWideLayout()
   const pxPerMinute = useCompactScale(phone, sheet.startHour, sheet.endHour)
 
   function setPlan(next: typeof plan) {
@@ -291,7 +303,7 @@ export default function Preview() {
       }
       const result = await shareTimetable(image)
       if (result === "copied") {
-        setShareToast("링크를 복사했어요. 원하는 곳에 붙여 넣어 공유해 주세요.")
+        setShareToast("사이트 URL을 복사했어요. 원하는 곳에 붙여 넣어 공유해 주세요.")
       }
     } catch (error: unknown) {
       const message = shareErrorMessage(error)
@@ -359,7 +371,7 @@ export default function Preview() {
             {phone ? <SheetLegend /> : null}
           </div>
           <aside className="preview-side">
-            <CoupangAds after={plan.after} />
+            <CoupangAds after={plan.after} limit={wide ? 5 : 3} />
           </aside>
         </div>
         <PolicyLinks />
@@ -408,8 +420,8 @@ export default function Preview() {
         onConfirm={closeSave}
         onCopyLink={() => {
           void copyShareText()
-            .then(() => setShareToast("링크를 복사했어요. 원하는 곳에 붙여 넣어 공유해 주세요."))
-            .catch(() => setExportError("링크를 복사하지 못했어요. 주소창의 링크를 복사해 공유해 주세요."))
+            .then(() => setShareToast("사이트 URL을 복사했어요. 원하는 곳에 붙여 넣어 공유해 주세요."))
+            .catch(() => setExportError("사이트 URL을 복사하지 못했어요. 주소창의 링크를 복사해 공유해 주세요."))
         }}
       />
       {shareToast ? (

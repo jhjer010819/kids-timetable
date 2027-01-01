@@ -20,12 +20,12 @@ function canShareFiles(file: File): boolean {
 
 export async function copyShareText(): Promise<void> {
   if (!navigator.clipboard?.writeText) {
-    throw new Error("링크를 복사하지 못했어요. 주소창의 링크를 복사해 공유해 주세요.")
+    throw new Error("사이트 URL을 복사하지 못했어요. 주소창의 링크를 복사해 공유해 주세요.")
   }
   try {
     await navigator.clipboard.writeText(SHARE_TEXT)
   } catch {
-    throw new Error("링크를 복사하지 못했어요. 주소창의 링크를 복사해 공유해 주세요.")
+    throw new Error("사이트 URL을 복사하지 못했어요. 주소창의 링크를 복사해 공유해 주세요.")
   }
 }
 

@@ -1,11 +1,11 @@
-import { academyCategoryIds, type AcademyCategoryId } from "./academyMatch"
-import type { AfterPlan } from "./plan"
+import { academyCategoryIds, type AcademyCategoryId } from "./academyMatch.ts"
+import type { AfterPlan } from "./plan.ts"
 
 export const COUPANG_DISCLOSURE =
   "이 페이지는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."
 
 const HUB_FEED_URL = "https://mymallow.cloud/affiliate/timetable.json"
-const LOCAL_FEED_URL = `${import.meta.env.BASE_URL}affiliate/timetable.json`
+const LOCAL_FEED_URL = `${import.meta.env?.BASE_URL ?? "/"}affiliate/timetable.json`
 
 export type CoupangProduct = {
   url: string
@@ -125,9 +125,15 @@ export type CoupangPick = {
   fallbacks: { url: string; label: string }[]
 }
 
-/** Pick 2–3 products for the plan. Only internal category ids are used. */
+function fillFromDefaults(products: CoupangProduct[], data: CoupangFeed, limit: number) {
+  if (uniqueProducts(products, limit).length >= limit) return
+  for (const product of data.defaults?.products ?? []) products.push(product)
+}
+
+/** Pick products for the plan. Only internal category ids are used. */
 export function pickCoupangProducts(planAfter: AfterPlan, data: CoupangFeed | null, limit = 3): CoupangPick | null {
   if (!data) return null
+  const cap = Math.max(1, limit)
   const ids = academyCategoryIds(planAfter)
   const products: CoupangProduct[] = []
   const fallbacks: { url: string; label: string }[] = []
@@ -152,12 +158,11 @@ export function pickCoupangProducts(planAfter: AfterPlan, data: CoupangFeed | nu
     for (const id of ids) take(id)
   } else {
     for (const id of ids) take(id)
-    if (products.length < 2) {
-      for (const product of data.defaults?.products ?? []) products.push(product)
-    }
+    const fillBelow = cap >= 5 ? cap : 2
+    if (uniqueProducts(products, cap).length < fillBelow) fillFromDefaults(products, data, cap)
   }
 
-  const picked = uniqueProducts(products, Math.max(2, Math.min(3, limit)))
+  const picked = uniqueProducts(products, cap)
   if (picked.length === 0 && fallbacks.length === 0) return null
   return {
     disclosure: data.disclosure || COUPANG_DISCLOSURE,
