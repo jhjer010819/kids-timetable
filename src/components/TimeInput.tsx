@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { durationCrossesMidnight } from "../plan"
 import { parseTimeInput } from "../time"
 
 type TimeInputProps = {
@@ -83,24 +84,32 @@ function durationLabel(minutes: number): string {
 
 type DurationChipsProps = {
   minutes: number
+  startTime: string
   onPick: (minutes: number) => void
 }
 
 /** One-tap lengths that set the end time from the start time. */
-export function DurationChips({ minutes, onPick }: DurationChipsProps) {
+export function DurationChips({ minutes, startTime, onPick }: DurationChipsProps) {
+  const blocked = DURATIONS.some((item) => durationCrossesMidnight(startTime, item))
   return (
     <div className="duration-chips" role="group" aria-label="걸리는 시간">
-      {DURATIONS.map((item) => (
-        <button
-          key={item}
-          type="button"
-          className={item === minutes ? "duration-chip is-on" : "duration-chip"}
-          aria-pressed={item === minutes}
-          onClick={() => onPick(item)}
-        >
-          {durationLabel(item)}
-        </button>
-      ))}
+      {DURATIONS.map((item) => {
+        const crosses = durationCrossesMidnight(startTime, item)
+        return (
+          <button
+            key={item}
+            type="button"
+            className={item === minutes ? "duration-chip is-on" : "duration-chip"}
+            aria-pressed={item === minutes}
+            disabled={crosses}
+            title={crosses ? "자정을 넘는 길이는 고를 수 없어요" : undefined}
+            onClick={() => onPick(item)}
+          >
+            {durationLabel(item)}
+          </button>
+        )
+      })}
+      {blocked ? <p className="form-error">자정을 넘는 길이는 고를 수 없어요. 종료 시각을 직접 맞춰 주세요.</p> : null}
     </div>
   )
 }

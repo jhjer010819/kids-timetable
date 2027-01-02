@@ -5,14 +5,14 @@ import { RelatedFooter } from "./components/RelatedFooter"
 import { PolicyLinks } from "./components/PolicyLinks"
 import { AfterEditor } from "./components/AfterEditor"
 import { SchoolEditor } from "./components/SchoolEditor"
-import { defaultPlan, type AfterPlan, type SchoolPlan } from "./plan"
+import { defaultPlan, planHasSample, withoutSampleItems, type AfterPlan, type SchoolPlan } from "./plan"
 import { loadPlan, savePlan } from "./planStorage"
 
 type EditorTab = "school" | "after"
 
 export default function Editor() {
   const [params, setParams] = useSearchParams()
-  const tab: EditorTab = params.get("tab") === "school" ? "school" : "after"
+  const tab: EditorTab = params.get("tab") === "after" ? "after" : "school"
   const focusId = params.get("open")
   const [plan, setPlan] = useState(loadPlan)
 
@@ -55,6 +55,17 @@ export default function Editor() {
           </div>
 
           <div className="step-work">
+        {planHasSample(plan) ? (
+          <div className="sample-banner" role="status">
+            <p>
+              <span className="sample-tag">예시</span> 지금 보이는 학교·방과후 일정은 예시입니다. 눌러서 고치거나 빈 시간표로 시작할 수 있어요.
+            </p>
+            <button type="button" className="sample-clear" onClick={() => setPlan(withoutSampleItems(plan))}>
+              빈 시간표로 시작
+            </button>
+          </div>
+        ) : null}
+
         <div className="mode-tabs" role="tablist" aria-label="일정 종류">
           <button
             type="button"

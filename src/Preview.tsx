@@ -8,7 +8,16 @@ import { PolicyLinks } from "./components/PolicyLinks"
 import { SaveModal, type SavePhase } from "./components/SaveModal"
 import { SheetLegend, TimetableSheet } from "./components/TimetableSheet"
 import { AfterSheet, ArrivalSheet, SlotSheet } from "./components/ItemSheets"
-import { byStart, duplicateSlot, toSheetModel, type AfterItem, type SchoolSlot } from "./plan"
+import {
+  byStart,
+  duplicateSlot,
+  invalidPlanItems,
+  planHasSample,
+  toSheetModel,
+  withoutSampleItems,
+  type AfterItem,
+  type SchoolSlot,
+} from "./plan"
 import { loadPlan, savePlan } from "./planStorage"
 import { copyShareText, shareErrorMessage, shareTimetable } from "./share"
 import { PX_PER_MINUTE } from "./time"
@@ -119,6 +128,7 @@ export default function Preview() {
   const [editing, setEditing] = useState<EventSource | null>(null)
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const sheet = toSheetModel(plan)
+  const invalidItems = invalidPlanItems(plan)
   const phone = usePhoneLayout()
   const wide = useWideLayout()
   const pxPerMinute = useCompactScale(phone, sheet.startHour, sheet.endHour)
@@ -343,6 +353,28 @@ export default function Preview() {
         </div>
 
         {exportError && !saveOpen ? <p className="export-error">{exportError}</p> : null}
+        {planHasSample(plan) ? (
+          <div className="sample-banner" role="status">
+            <p>
+              <span className="sample-tag">예시</span> 지금 시간표에는 예시 일정이 들어 있습니다. 칸을 눌러 고치거나 빈 시간표로 시작할 수 있어요.
+            </p>
+            <button type="button" className="sample-clear" onClick={() => setPlan(withoutSampleItems(plan))}>
+              빈 시간표로 시작
+            </button>
+          </div>
+        ) : null}
+        {invalidItems.length > 0 ? (
+          <p className="preview-warn" role="status">
+            시간이 잘못된 일정 {invalidItems.length}개가 빠졌어요.{" "}
+            <button
+              type="button"
+              className="preview-warn-fix"
+              onClick={() => setEditing({ tab: invalidItems[0].tab, id: invalidItems[0].id })}
+            >
+              고치기
+            </button>
+          </p>
+        ) : null}
         {sheet.events.length === 0 ? (
           <p className="preview-note">넣은 일정이 없습니다. 편집하기에서 학교나 방과후를 채워 주세요.</p>
         ) : null}
@@ -358,6 +390,7 @@ export default function Preview() {
                   visibleDays={sheet.visibleDays}
                   events={sheet.events}
                   compact={phone}
+                  fit={!phone}
                   pxPerMinute={phone ? pxPerMinute : PX_PER_MINUTE}
                   showLegend={!phone}
                   showTitle={!phone}
@@ -393,7 +426,7 @@ export default function Preview() {
 
       {editing ? renderSheet(editing) : null}
 
-      <div className="preview-dock">
+      <div className="preview-dock" hidden={Boolean(editing) || saveOpen}>
         <p className="save-nudge">크게 보려면 이미지로 저장하세요</p>
         <Link className="pv-btn is-edit" to={editTo}>
           <EditIcon />

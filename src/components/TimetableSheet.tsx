@@ -41,6 +41,8 @@ type TimetableSheetProps = {
   /** Called when a block or badge is tapped; makes them tappable on screen. */
   onSelect?: (event: TimetableEvent) => void
   compact?: boolean
+  /** On-screen preview: shrink columns so Mon–Fri fit a 768px tablet. Export stays roomy. */
+  fit?: boolean
   pxPerMinute?: number
   showLegend?: boolean
   showTitle?: boolean
@@ -57,6 +59,7 @@ export function TimetableSheet({
   onDelete,
   onSelect,
   compact = false,
+  fit = false,
   pxPerMinute = PX_PER_MINUTE,
   showLegend = true,
   showTitle = true,
@@ -93,14 +96,18 @@ export function TimetableSheet({
     return map
   }, [events, startHour, endHour, visibleDays])
 
-  const timeCol = compact ? 28 : 64
-  const dayMin = compact ? 0 : 150
+  const timeCol = compact ? 28 : fit ? 52 : 64
+  const dayMin = compact ? 0 : fit ? 96 : 150
 
   return (
     <div
-      className={compact ? "sheet is-compact" : "sheet"}
+      className={compact ? "sheet is-compact" : fit ? "sheet is-fit" : "sheet"}
       ref={sheetRef}
-      style={compact ? undefined : { minWidth: 96 + visibleDays.length * 150, width: 96 + visibleDays.length * 150 }}
+      style={
+        compact || fit
+          ? undefined
+          : { minWidth: 96 + visibleDays.length * 150, width: 96 + visibleDays.length * 150 }
+      }
     >
       <header className="sheet-head">
         {showTitle ? <h2>{title}</h2> : null}

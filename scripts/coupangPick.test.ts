@@ -53,3 +53,21 @@ test("wide sidebar uses default supplies when nothing matches", () => {
     ["bag", "bottle", "pencil"],
   )
 })
+
+test("identical product names are shown once", () => {
+  const dupFeed: CoupangFeed = {
+    ...feed,
+    defaults: {
+      products: [
+        { url: "https://link.coupang.com/bag-a", name: "같은 가방", image: "https://ads-partners.coupang.com/bag-a.png" },
+        { url: "https://link.coupang.com/bag-b", name: "같은 가방", image: "https://ads-partners.coupang.com/bag-b.png" },
+        product("bottle"),
+      ],
+    },
+  }
+  const pick = pickCoupangProducts(samplePlan, dupFeed, 3)
+  assert.deepEqual(
+    pick?.products.map((item) => item.name),
+    ["같은 가방", "bottle"],
+  )
+})
